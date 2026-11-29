@@ -10,6 +10,7 @@ import {
 import { fetchApi, formatRp } from '../../utils/api';
 import { LCD_MODELS_BY_BRAND, getLcdEstimate } from '../../data/lcdPrices';
 import { getBatteryEstimate } from '../../data/batteryPrices';
+import { getFlexibleEstimate } from '../../data/flexiblePrices';
 
 export default function WalkinTab({
   walkin,
@@ -105,6 +106,14 @@ export default function WalkinTab({
       defaultCost: 150000, 
       warrantyDays: 90,
       icon: <Battery className="w-4 h-4 text-emerald-500" />
+    },
+    { 
+      id: 'flex_fold', 
+      label: 'Fleksibel Z Flip / Fold', 
+      desc: 'Fleksibel engsel Samsung Z Flip / Z Fold (Mulai Rp 100.000 / Sesuai List CSV)',
+      defaultCost: 150000, 
+      warrantyDays: 30,
+      icon: <RotateCcw className="w-4 h-4 text-sky-500" />
     },
     { 
       id: 'kaca', 

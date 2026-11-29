@@ -15,6 +15,7 @@ import HomeAdBanner from '../components/HomeAdBanner';
 import LandingModal from '../components/LandingModal';
 import { LCD_MODELS_BY_BRAND, getLcdEstimate } from '../data/lcdPrices';
 import { getBatteryEstimate } from '../data/batteryPrices';
+import { getFlexibleEstimate } from '../data/flexiblePrices';
 
 export default function Home() {
   const navigate = useNavigate();
@@ -124,30 +125,40 @@ export default function Home() {
 
   const lcdEstimate = getLcdEstimate(selectedBrand, selectedModel);
   const batteryEstimate = getBatteryEstimate(selectedBrand, selectedModel);
+  const flexEstimate = getFlexibleEstimate(selectedBrand, selectedModel);
 
   const isLcd = selectedDamage === 'lcd';
   const isBattery = selectedDamage === 'baterai';
+  const isFlex = selectedDamage === 'flex_fold';
 
-  const hasExcelPrice = (isLcd && lcdEstimate.found) || (isBattery && batteryEstimate.found);
+  const hasExcelPrice = (isLcd && lcdEstimate.found) || (isBattery && batteryEstimate.found) || (isFlex && flexEstimate.found);
   
   const partPriceDisplay = isLcd && lcdEstimate.found
     ? lcdEstimate.formattedPartPrice
     : isBattery && batteryEstimate.found
     ? batteryEstimate.formattedPartPrice
+    : isFlex
+    ? flexEstimate.formattedPartPrice
     : 'Konsul via WhatsApp';
 
   const servicePriceDisplay = isLcd
     ? (lcdEstimate.found ? 'Rp 100.000' : 'Start from Rp 100.000')
     : isBattery
     ? 'Start from Rp 150.000'
+    : isFlex
+    ? flexEstimate.formattedServiceFee
     : 'Start from Rp 100.000';
 
   const totalPriceDisplay = isLcd && lcdEstimate.found
     ? lcdEstimate.formattedTotalPrice
     : isBattery && batteryEstimate.found
     ? batteryEstimate.formattedTotalPrice
+    : isFlex && flexEstimate.found
+    ? flexEstimate.formattedTotalPrice
     : isBattery
     ? 'Start from Rp 150.000 + Part'
+    : isFlex
+    ? 'Mulai Rp 100.000 + Part'
     : 'Mulai Rp 100.000 + Part';
 
   const repairMatrix: Record<string, { title: string; time: string; warranty: string; warrantyNote: string }> = {
