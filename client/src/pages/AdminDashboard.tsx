@@ -939,7 +939,7 @@ export default function AdminDashboard() {
           )}
 
           {activeTab === "logs" && (
-            <LogsTab activityLogs={activityLogs} />
+            <LogsTab activityLogs={activityLogs} currentUser={user} onRefresh={loadData} />
           )}
 
           {activeTab === "server" && (

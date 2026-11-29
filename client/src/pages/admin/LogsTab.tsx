@@ -23,9 +23,11 @@ import {
   CheckCircle2,
   Sparkles,
   QrCode,
-  FolderArchive
+  FolderArchive,
+  Trash2,
+  AlertTriangle
 } from 'lucide-react';
-import { formatDateId } from '../../utils/api';
+import { formatDateId, fetchApi } from '../../utils/api';
 
 export interface ActivityLogItem {
   id?: string | number;
@@ -48,6 +50,8 @@ export interface ActivityLogItem {
 
 interface LogsTabProps {
   activityLogs: ActivityLogItem[];
+  currentUser?: any;
+  onRefresh?: () => void;
 }
 
 function safeJsonParse(val: any): Record<string, any> {
@@ -452,11 +456,41 @@ function parseLogData(log: ActivityLogItem) {
   };
 }
 
-export default function LogsTab({ activityLogs }: LogsTabProps) {
+export default function LogsTab({ activityLogs, currentUser, onRefresh }: LogsTabProps) {
   const [search, setSearch] = useState('');
   const [filterCategory, setFilterCategory] = useState<'all' | 'staff' | 'customer' | 'order' | 'finance' | 'marketing' | 'system'>('all');
   const [expandedLogId, setExpandedLogId] = useState<string | number | null>(null);
   const [copiedId, setCopiedId] = useState<string | number | null>(null);
+  const [clearing, setClearing] = useState(false);
+
+  const isFerdinand = currentUser && (
+    String(currentUser.username || '').toLowerCase() === 'ferdinand' ||
+    currentUser.role === 'superadmin' ||
+    currentUser.category === 'Owner Root'
+  );
+
+  const handleClearAllLogs = async () => {
+    if (!window.confirm('PERINGATAN ROOT FERDINAND:\nApakah Anda yakin ingin MENGHAPUS SELURUH LOG audit keamanan sistem ini secara permanen?\nTindakan ini tidak dapat dibatalkan.')) {
+      return;
+    }
+
+    setClearing(true);
+    try {
+      const res = await fetchApi('/api/admin/activity-logs/clear', {
+        method: 'DELETE'
+      });
+      if (res.ok && res.data.success) {
+        alert(res.data.message || 'Seluruh log audit berhasil dikosongkan.');
+        if (onRefresh) onRefresh();
+      } else {
+        alert(res.data?.message || 'Gagal membersihkan log audit.');
+      }
+    } catch (err: any) {
+      alert(err.message || 'Koneksi server bermasalah.');
+    } finally {
+      setClearing(false);
+    }
+  };
 
   const logsList = Array.isArray(activityLogs) ? activityLogs : [];
 
@@ -587,6 +621,18 @@ export default function LogsTab({ activityLogs }: LogsTabProps) {
             </div>
 
             <div className="flex items-center gap-2">
+              {isFerdinand && (
+                <button
+                  type="button"
+                  disabled={clearing || stats.total === 0}
+                  onClick={handleClearAllLogs}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-red-600 hover:bg-red-700 text-white font-bold text-xs shadow-xs hover:shadow-md transition-all cursor-pointer disabled:opacity-50"
+                  title="Hapus Seluruh Jejak Log Audit Keamanan (Khusus Ferdinand Super Root)"
+                >
+                  <Trash2 className="w-3.5 h-3.5 text-white" />
+                  <span>{clearing ? 'Membersihkan...' : 'Bersihkan Semua Log'}</span>
+                </button>
+              )}
               <span className="text-xs font-semibold px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700 border border-slate-200">
                 {filteredLogs.length} dari {stats.total} Entri
               </span>
