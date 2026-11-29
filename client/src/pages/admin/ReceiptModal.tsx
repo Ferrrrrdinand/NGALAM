@@ -59,8 +59,16 @@ export default function ReceiptModal({
   const isPaid = receiptTx.isPaid !== false && receiptTx.status !== 'Menunggu Pelunasan (Draft Struk)';
 
   // Format data with safe fallback null checks
-  const rawId = String(receiptTx.invoiceNumber || receiptTx.invoiceNo || ticketId || '');
-  const noServis = rawId.replace(/[^0-9]/g, '') || String(Date.now()).slice(-10);
+  // Gunakan kode tiket servis HP resmi (contoh: NGF-20261124-2331) sebagai No. Servis
+  const noServis = String(
+    receiptTx.ticketId || 
+    receiptTx.orderId || 
+    receiptTx.id || 
+    receiptTx.invoiceNumber || 
+    receiptTx.invoiceNo || 
+    ticketId || 
+    'NGF-SERVIS'
+  ).toUpperCase();
   const customerName = String(receiptTx.customerName || receiptTx.name || 'PELANGGAN').toUpperCase();
   const phone = String(receiptTx.whatsapp || receiptTx.phone || receiptTx.customerPhone || '08113185858');
   
