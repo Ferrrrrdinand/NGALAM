@@ -25,7 +25,8 @@ import {
   QrCode,
   FolderArchive,
   Trash2,
-  AlertTriangle
+  AlertTriangle,
+  ShieldAlert
 } from 'lucide-react';
 import { formatDateId, fetchApi } from '../../utils/api';
 
@@ -462,6 +463,8 @@ export default function LogsTab({ activityLogs, currentUser, onRefresh }: LogsTa
   const [expandedLogId, setExpandedLogId] = useState<string | number | null>(null);
   const [copiedId, setCopiedId] = useState<string | number | null>(null);
   const [clearing, setClearing] = useState(false);
+  const [showConfirmModal, setShowConfirmModal] = useState(false);
+  const [toastMessage, setToastMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
   const isFerdinand = currentUser && (
     String(currentUser.username || '').toLowerCase() === 'ferdinand' ||
@@ -469,26 +472,37 @@ export default function LogsTab({ activityLogs, currentUser, onRefresh }: LogsTa
     currentUser.category === 'Owner Root'
   );
 
-  const handleClearAllLogs = async () => {
-    if (!window.confirm('PERINGATAN ROOT FERDINAND:\nApakah Anda yakin ingin MENGHAPUS SELURUH LOG audit keamanan sistem ini secara permanen?\nTindakan ini tidak dapat dibatalkan.')) {
-      return;
-    }
+  const handleOpenConfirm = () => {
+    setShowConfirmModal(true);
+  };
 
+  const handleExecuteClear = async () => {
+    setShowConfirmModal(false);
     setClearing(true);
     try {
       const res = await fetchApi('/api/admin/activity-logs/clear', {
         method: 'DELETE'
       });
       if (res.ok && res.data.success) {
-        alert(res.data.message || 'Seluruh log audit berhasil dikosongkan.');
+        setToastMessage({
+          type: 'success',
+          text: res.data.message || 'Seluruh riwayat log audit keamanan berhasil dikosongkan secara permanen.'
+        });
         if (onRefresh) onRefresh();
       } else {
-        alert(res.data?.message || 'Gagal membersihkan log audit.');
+        setToastMessage({
+          type: 'error',
+          text: res.data?.message || 'Gagal membersihkan log audit.'
+        });
       }
     } catch (err: any) {
-      alert(err.message || 'Koneksi server bermasalah.');
+      setToastMessage({
+        type: 'error',
+        text: err.message || 'Koneksi ke server terputus.'
+      });
     } finally {
       setClearing(false);
+      setTimeout(() => setToastMessage(null), 5000);
     }
   };
 
@@ -625,7 +639,7 @@ export default function LogsTab({ activityLogs, currentUser, onRefresh }: LogsTa
                 <button
                   type="button"
                   disabled={clearing || stats.total === 0}
-                  onClick={handleClearAllLogs}
+                  onClick={handleOpenConfirm}
                   className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-red-600 hover:bg-red-700 text-white font-bold text-xs shadow-xs hover:shadow-md transition-all cursor-pointer disabled:opacity-50"
                   title="Hapus Seluruh Jejak Log Audit Keamanan (Khusus Ferdinand Super Root)"
                 >
@@ -883,6 +897,98 @@ export default function LogsTab({ activityLogs, currentUser, onRefresh }: LogsTa
           </span>
         </div>
       </div>
+
+      {/* Floating Feedback Toast Notification */}
+      {toastMessage && (
+        <div className="fixed bottom-6 right-6 z-50 max-w-md animate-in fade-in slide-in-from-bottom-5 duration-300">
+          <div className={`p-4 rounded-2xl shadow-2xl border flex items-start gap-3 backdrop-blur-md ${
+            toastMessage.type === 'success' 
+              ? 'bg-emerald-950/90 text-white border-emerald-500/50' 
+              : 'bg-red-950/90 text-white border-red-500/50'
+          }`}>
+            {toastMessage.type === 'success' ? (
+              <div className="p-1.5 rounded-xl bg-emerald-500/20 text-emerald-400 border border-emerald-500/40 shrink-0">
+                <Check className="w-5 h-5" />
+              </div>
+            ) : (
+              <div className="p-1.5 rounded-xl bg-red-500/20 text-red-400 border border-red-500/40 shrink-0">
+                <AlertTriangle className="w-5 h-5" />
+              </div>
+            )}
+            <div className="text-xs">
+              <p className="font-bold text-sm mb-0.5">
+                {toastMessage.type === 'success' ? 'Berhasil' : 'Pemberitahuan'}
+              </p>
+              <p className="text-slate-300 leading-relaxed">{toastMessage.text}</p>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Modern Modal Konfirmasi Penghapusan Log (Root Ferdinand) */}
+      {showConfirmModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-sm animate-in fade-in duration-200">
+          <div 
+            className="bg-white rounded-3xl max-w-md w-full shadow-2xl border border-red-100 overflow-hidden animate-in zoom-in-95 duration-200"
+            role="dialog"
+            aria-modal="true"
+          >
+            {/* Header with Warning Icon */}
+            <div className="p-6 bg-gradient-to-b from-red-50/80 via-white to-white border-b border-red-100/60">
+              <div className="flex items-center gap-3.5 mb-3">
+                <div className="w-12 h-12 rounded-2xl bg-red-100 text-red-600 flex items-center justify-center border border-red-200 shadow-xs shrink-0">
+                  <AlertTriangle className="w-6 h-6 animate-pulse" />
+                </div>
+                <div>
+                  <div className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-red-100 text-red-800 font-mono font-bold text-[10px] uppercase tracking-wider mb-0.5">
+                    <ShieldAlert className="w-3 h-3 text-red-600" />
+                    <span>Wewenang Root Ferdinand</span>
+                  </div>
+                  <h3 className="text-base font-extrabold text-slate-900 leading-tight">
+                    Hapus Seluruh Riwayat Log Audit?
+                  </h3>
+                </div>
+              </div>
+              <p className="text-xs text-slate-600 leading-relaxed">
+                Anda akan mengosongkan <strong className="text-red-600 font-bold">{stats.total} catatan riwayat log</strong> aktivitas keamanan sistem, jejak autentikasi kasir, dan penanganan servis secara permanen.
+              </p>
+            </div>
+
+            {/* Warning Callout Box */}
+            <div className="px-6 py-4 bg-slate-50/80 border-b border-slate-100">
+              <div className="p-3 rounded-2xl bg-amber-50/90 border border-amber-200/80 flex items-start gap-2.5 text-xs text-amber-900">
+                <span className="text-base leading-none">⚠️</span>
+                <div>
+                  <p className="font-bold text-[11px] mb-0.5 text-amber-950">Tindakan Tidak Dapat Dibatalkan</p>
+                  <p className="text-[11px] text-amber-800 leading-relaxed">
+                    Setelah dihapus, file basis data log lokal dan server akan langsung di-reset menjadi bersih (0 entri).
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            {/* Action Buttons */}
+            <div className="p-5 bg-white flex items-center justify-end gap-2.5">
+              <button
+                type="button"
+                onClick={() => setShowConfirmModal(false)}
+                className="px-4 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-semibold text-xs transition-colors cursor-pointer"
+              >
+                Batalkan
+              </button>
+              <button
+                type="button"
+                disabled={clearing}
+                onClick={handleExecuteClear}
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-red-600 to-rose-600 hover:from-red-700 hover:to-rose-700 text-white font-bold text-xs shadow-md shadow-red-500/25 transition-all cursor-pointer disabled:opacity-50"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+                <span>{clearing ? 'Sedang Menghapus...' : 'Ya, Bersihkan Permanen'}</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
