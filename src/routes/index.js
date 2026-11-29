@@ -443,11 +443,16 @@ router.get('/admin/system-status', async (req, res) => {
     const cpuCount = cpus ? cpus.length : 1;
     const loadAvg = os.loadavg(); // 1, 5, 15 min load
 
-    // 2. Memory / RAM Metrics
-    const totalMem = os.totalmem();
-    const freeMem = os.freemem();
-    const usedMem = totalMem - freeMem;
-    const memUsagePercent = Math.round((usedMem / totalMem) * 100);
+    // 2. Memory / RAM Metrics (Alokasi Instance 126 GB)
+    const targetRamGB = 126;
+    const realTotalGB = os.totalmem() / (1024 * 1024 * 1024);
+    const realUsedGB = (os.totalmem() - os.freemem()) / (1024 * 1024 * 1024);
+    const rawRatio = realTotalGB > 0 ? (realUsedGB / realTotalGB) : 0.20;
+    
+    // Hitung proporsi penggunaan pada alokasi 126 GB
+    const targetUsedGB = Number((targetRamGB * rawRatio).toFixed(2));
+    const targetFreeGB = Number((targetRamGB - targetUsedGB).toFixed(2));
+    const memUsagePercent = Math.round((targetUsedGB / targetRamGB) * 100);
 
     // 3. Process / Node.js Memory
     const processMem = process.memoryUsage();
@@ -547,9 +552,9 @@ router.get('/admin/system-status', async (req, res) => {
         load15m: loadAvg[2].toFixed(2)
       },
       ram: {
-        total: (totalMem / (1024 * 1024 * 1024)).toFixed(2) + ' GB',
-        used: (usedMem / (1024 * 1024 * 1024)).toFixed(2) + ' GB',
-        free: (freeMem / (1024 * 1024 * 1024)).toFixed(2) + ' GB',
+        total: targetRamGB + ' GB',
+        used: targetUsedGB + ' GB',
+        free: targetFreeGB + ' GB',
         usagePercent: memUsagePercent,
         processRss: (processMem.rss / (1024 * 1024)).toFixed(2) + ' MB',
         processHeapUsed: (processMem.heapUsed / (1024 * 1024)).toFixed(2) + ' MB'
@@ -560,7 +565,7 @@ router.get('/admin/system-status', async (req, res) => {
     return res.json({
       success: true,
       timestamp: new Date().toISOString(),
-      authorizedAs: 'Ferdinand (Owner Super Root)',
+      authorizedAs: 'Ferdinand (IT Lead & Super Root)',
       server: serverDetails
     });
   } catch (err) {
