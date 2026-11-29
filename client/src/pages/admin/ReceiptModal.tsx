@@ -15,7 +15,6 @@ export default function ReceiptModal({
   receiptTx,
   setReceiptTx,
   printAreaRef,
-  handlePrint,
   onConfirmSettle
 }: ReceiptModalProps) {
   const [qrCodeUrl, setQrCodeUrl] = useState<string>('');
@@ -31,26 +30,27 @@ export default function ReceiptModal({
   const customerName = String(receiptTx.customerName || receiptTx.name || 'PELANGGAN').toUpperCase();
   const phone = String(receiptTx.whatsapp || receiptTx.phone || receiptTx.customerPhone || '08113185858');
   
-  // Masking phone number like receipt: 08113185858 -> 08***5858
-  const maskedPhone = phone.length > 7 
-    ? `${phone.slice(0, 4)}***${phone.slice(-4)}` 
-    : phone;
+  // Masking phone number exact to photo: 08***5426552
+  const cleanPhone = phone.replace(/[^0-9]/g, '');
+  const maskedPhone = cleanPhone.length > 8 
+    ? `${cleanPhone.slice(0, 2)}***${cleanPhone.slice(-7)}` 
+    : (phone.length > 7 ? `${phone.slice(0, 4)}***${phone.slice(-4)}` : phone);
 
   const device = String(receiptTx.phoneType || receiptTx.device || 'SMARTPHONE').toUpperCase();
   const technician = String(receiptTx.technician || receiptTx.cashier || receiptTx.cashierName || 'bayu');
   const noteAuthor = String(receiptTx.noteAuthor || receiptTx.csName || 'ANGGA');
   
-  // Format dates
+  // Format dates: 22 Nov 2026 [bayu]
   const today = new Date();
   const months = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
   const dateStr = `${today.getDate()} ${months[today.getMonth()]} ${today.getFullYear()} [${technician}]`;
   const printTimestamp = `${today.getDate().toString().padStart(2, '0')}/${(today.getMonth() + 1).toString().padStart(2, '0')}/${today.getFullYear()} ${today.getHours().toString().padStart(2, '0')}.${today.getMinutes().toString().padStart(2, '0')} WIB`;
 
-  // Warranty calculation
+  // Warranty calculation: 1 Minggu [29 Nov 2026]
   const isBattery = /baterai|battery/i.test(String(receiptTx.serviceItem || receiptTx.damage || ''));
-  const warrantyDays = isBattery ? 90 : 7; // or 30 days
+  const warrantyDays = isBattery ? 90 : 7;
   const warrantyEndDate = new Date(today.getTime() + warrantyDays * 24 * 60 * 60 * 1000);
-  const warrantyStr = `${warrantyDays === 7 ? '1 Minggu' : warrantyDays === 90 ? '3 Bulan (90 Hari)' : '1 Bulan'} [${warrantyEndDate.getDate()} ${months[warrantyEndDate.getMonth()]} ${warrantyEndDate.getFullYear().toString().slice(-2)}]`;
+  const warrantyStr = `${warrantyDays === 7 ? '1 Minggu' : warrantyDays === 90 ? '3 Bulan' : '1 Bulan'} [${warrantyEndDate.getDate()} ${months[warrantyEndDate.getMonth()]} ${warrantyEndDate.getFullYear().toString().slice(-2)}]`;
 
   // Pricing
   const totalAmount = Number(receiptTx.totalPaid || receiptTx.amount || receiptTx.cost || 0);
@@ -63,7 +63,12 @@ export default function ReceiptModal({
   const damageDesc = String(receiptTx.damage || receiptTx.serviceItem || 'GANTI LCD OLED').toUpperCase();
   const actionDesc = String(receiptTx.actionTaken || receiptTx.serviceItem || damageDesc).toUpperCase();
 
-  // Dedicated direct printer function for 58mm / 80mm thermal printers
+  // QR Code URL for live tracking & warranty verification
+  const qrTarget = typeof window !== 'undefined'
+    ? `${window.location.origin}/lacak?id=${encodeURIComponent(ticketId)}`
+    : `https://ngalamfixpro.com/lacak?id=${ticketId}`;
+
+  // Dedicated direct printer function for 58mm thermal printers
   const triggerThermalPrint = () => {
     const printArea = document.getElementById('thermalReceipt');
     if (!printArea) {
@@ -72,7 +77,7 @@ export default function ReceiptModal({
     }
 
     const htmlContent = printArea.innerHTML;
-    const printWindow = window.open('', '_blank', 'width=450,height=700');
+    const printWindow = window.open('', '_blank', 'width=420,height=700');
     if (!printWindow) {
       window.print();
       return;
@@ -85,60 +90,87 @@ export default function ReceiptModal({
           <title>Nota Servis - ${noServis}</title>
           <style>
             @page {
-              size: 80mm auto;
+              size: 58mm auto;
               margin: 0;
             }
             body {
               font-family: 'Courier New', Courier, monospace;
-              font-size: 11px;
-              line-height: 1.25;
+              font-size: 11.5px;
+              line-height: 1.22;
               margin: 0;
-              padding: 8px 10px;
+              padding: 4px 6px;
               color: #000000;
-              max-width: 78mm;
+              max-width: 58mm;
               background: #ffffff;
             }
-            .grid {
-              display: grid;
+            table {
+              width: 100%;
+              border-collapse: collapse;
+              font-family: inherit;
+              font-size: inherit;
+              line-height: inherit;
             }
-            .grid-cols-\\[90px_10px_1fr\\] {
-              grid-template-columns: 90px 10px 1fr;
+            td {
+              padding: 0.5px 0;
+              vertical-align: top;
             }
-            .font-bold {
-              font-weight: bold;
+            .label-col {
+              width: 95px;
+              white-space: nowrap;
             }
-            .font-extrabold {
-              font-weight: 800;
+            .colon-col {
+              width: 8px;
+              text-align: center;
             }
-            .font-semibold {
-              font-weight: 600;
-            }
-            .uppercase {
-              text-transform: uppercase;
+            .val-col {
+              word-break: break-word;
             }
             .text-center {
               text-align: center;
             }
-            .border-b {
-              border-bottom: 1px dashed #666;
+            .uppercase {
+              text-transform: uppercase;
             }
-            .my-1 {
-              margin-top: 4px;
-              margin-bottom: 4px;
+            .font-bold {
+              font-weight: bold;
             }
-            .my-2 {
-              margin-top: 6px;
-              margin-bottom: 6px;
+            .header-title {
+              font-size: 13.5px;
+              font-weight: bold;
+              letter-spacing: 2px;
             }
-            .space-y-0\\.5 > * + * {
+            .header-brand {
+              font-size: 15px;
+              font-weight: 900;
+              letter-spacing: 1.5px;
               margin-top: 2px;
             }
-            .space-y-0\\.5 > div {
-              margin-bottom: 2px;
+            .header-contact {
+              font-size: 10px;
+              margin-top: 2px;
+              letter-spacing: -0.2px;
+              white-space: nowrap;
             }
-            img {
-              display: block;
+            .qr-wrapper {
+              text-align: center;
+              margin: 8px 0 3px 0;
+            }
+            .qr-wrapper img {
+              width: 120px;
+              height: 120px;
               margin: 0 auto;
+              display: block;
+            }
+            .qr-caption {
+              font-size: 9.5px;
+              font-family: Arial, Helvetica, sans-serif;
+              margin-top: 3px;
+            }
+            .footer-info {
+              font-size: 9px;
+              text-align: center;
+              margin-top: 4px;
+              line-height: 1.25;
             }
           </style>
         </head>
@@ -160,7 +192,7 @@ export default function ReceiptModal({
     let isMounted = true;
     try {
       QRCode.toDataURL(qrTarget, {
-        width: 200,
+        width: 220,
         margin: 1,
         errorCorrectionLevel: 'M',
         color: {
@@ -185,7 +217,7 @@ export default function ReceiptModal({
       <style>{`
         @media print {
           @page {
-            size: 80mm auto;
+            size: 58mm auto;
             margin: 0;
           }
           body * {
@@ -198,17 +230,17 @@ export default function ReceiptModal({
             position: absolute !important;
             left: 0 !important;
             top: 0 !important;
-            width: 78mm !important;
-            max-width: 78mm !important;
+            width: 58mm !important;
+            max-width: 58mm !important;
             margin: 0 !important;
-            padding: 8px 10px !important;
+            padding: 4px 6px !important;
             background: #ffffff !important;
             color: #000000 !important;
             border: none !important;
             box-shadow: none !important;
             font-family: 'Courier New', Courier, monospace !important;
-            font-size: 11px !important;
-            line-height: 1.25 !important;
+            font-size: 11.5px !important;
+            line-height: 1.22 !important;
           }
           .no-print {
             display: none !important;
@@ -238,144 +270,126 @@ export default function ReceiptModal({
           </button>
         </div>
 
-        {/* THERMAL RECEIPT CONTAINER (MODEL STRUK ASLI NGALAM FIX PRO) */}
+        {/* THERMAL RECEIPT CONTAINER (PERSIS MENYERUPAI STRUK FISIK NGALAM FIX PRO) */}
         <div 
           id="thermalReceipt" 
           ref={printAreaRef} 
-          className="bg-white p-4 border border-slate-200 rounded-xl font-mono text-[11px] leading-tight text-black shadow-inner"
+          className="bg-white p-3 border border-slate-200 rounded-xl font-mono text-[11px] leading-tight text-black shadow-inner max-w-[300px] mx-auto"
         >
           {/* HEADER STRUK */}
-          <div className="text-center pb-2">
-            <div className="font-bold text-sm tracking-widest uppercase">NOTA SERVIS</div>
-            <div className="font-extrabold text-base tracking-wider mt-0.5">NGALAM FIX PRO</div>
-            <div className="text-[10px] text-black font-semibold mt-0.5">
-              Telp. 08113185858 | WA 08113185858
+          <div className="text-center pb-1">
+            <div className="font-bold text-[13px] tracking-widest uppercase">NOTA SERVIS</div>
+            <div className="font-extrabold text-[14.5px] tracking-wider mt-0.5">NGALAM FIX PRO</div>
+            <div className="text-[9.5px] text-black font-medium mt-0.5 whitespace-nowrap">
+              Telp. 08113185858 | WA 0811318
             </div>
           </div>
 
-          <div className="border-b border-dashed border-black/40 my-1"></div>
+          <div className="my-1"></div>
 
-          {/* TABEL DATA METADATA SERVIS DENGAN ALIGNMENT TITIK DUA RAPI */}
-          <div className="space-y-0.5 text-[10.5px]">
-            <div className="grid grid-cols-[90px_10px_1fr]">
-              <span>No. Servis</span>
-              <span>:</span>
-              <span className="font-bold tracking-tight">{noServis}</span>
-            </div>
-
-            <div className="grid grid-cols-[90px_10px_1fr]">
-              <span>Nama</span>
-              <span>:</span>
-              <span className="font-bold uppercase">{customerName}</span>
-            </div>
-
-            <div className="grid grid-cols-[90px_10px_1fr]">
-              <span>Telp. WA</span>
-              <span>:</span>
-              <span>{maskedPhone}</span>
-            </div>
-
-            <div className="grid grid-cols-[90px_10px_1fr]">
-              <span>Tgl Masuk</span>
-              <span>:</span>
-              <span>{dateStr}</span>
-            </div>
-
-            <div className="grid grid-cols-[90px_10px_1fr]">
-              <span>Barang</span>
-              <span>:</span>
-              <span className="font-bold uppercase">{device}</span>
-            </div>
-
-            <div className="grid grid-cols-[90px_10px_1fr]">
-              <span>S/N</span>
-              <span>:</span>
-              <span>{receiptTx.serialNumber || receiptTx.imei || '-'}</span>
-            </div>
-
-            <div className="grid grid-cols-[90px_10px_1fr]">
-              <span>Kelengkapan</span>
-              <span>:</span>
-              <span>{receiptTx.equipment || 'UNIT'}</span>
-            </div>
-
-            <div className="grid grid-cols-[90px_10px_1fr]">
-              <span>Kerusakan</span>
-              <span>:</span>
-              <span className="font-semibold uppercase">{damageDesc}</span>
-            </div>
-
-            <div className="grid grid-cols-[90px_10px_1fr]">
-              <span>Ket.Tindakan</span>
-              <span>:</span>
-              <span className="font-semibold uppercase">{actionDesc}</span>
-            </div>
-
-            <div className="grid grid-cols-[90px_10px_1fr]">
-              <span>Catatan</span>
-              <span>:</span>
-              <span className="uppercase">{noteAuthor}</span>
-            </div>
-
-            <div className="grid grid-cols-[90px_10px_1fr]">
-              <span>Biaya Servis</span>
-              <span>:</span>
-              <span className="font-bold">{formatRp(totalAmount)}</span>
-            </div>
-
-            <div className="grid grid-cols-[90px_10px_1fr]">
-              <span>Uang Muka</span>
-              <span>:</span>
-              <span>{formatRp(downPayment)}</span>
-            </div>
-
-            <div className="grid grid-cols-[90px_10px_1fr]">
-              <span>Status Bayar</span>
-              <span>:</span>
-              <span className="font-extrabold uppercase">{isPaid ? 'LUNAS' : 'MENUNGGU PEMBAYARAN'}</span>
-            </div>
-
-            <div className="grid grid-cols-[90px_10px_1fr]">
-              <span>Cara Bayar</span>
-              <span>:</span>
-              <span>{paymentMethod}</span>
-            </div>
-
-            <div className="grid grid-cols-[90px_10px_1fr]">
-              <span>Garansi</span>
-              <span>:</span>
-              <span className="font-bold">{warrantyStr}</span>
-            </div>
-
-            <div className="grid grid-cols-[90px_10px_1fr]">
-              <span>Teknisi</span>
-              <span>:</span>
-              <span>{technician}</span>
-            </div>
-
-            <div className="grid grid-cols-[90px_10px_1fr]">
-              <span>QC</span>
-              <span>:</span>
-              <span>..................</span>
-            </div>
-
-            <div className="grid grid-cols-[90px_10px_1fr]">
-              <span>Tgl Ambil</span>
-              <span>:</span>
-              <span>{dateStr}</span>
-            </div>
-
-            <div className="grid grid-cols-[90px_10px_1fr]">
-              <span>Pengambil</span>
-              <span>:</span>
-              <span className="font-bold uppercase">{customerName}</span>
-            </div>
-          </div>
-
-          <div className="border-b border-dashed border-black/40 my-2"></div>
+          {/* TABEL DATA SERVIS MENGGUNAKAN TABLE UNTUK KONSISTENSI DI SEMUA PRINTER THERMAL */}
+          <table className="w-full text-[11px] leading-[1.25]">
+            <tbody>
+              <tr>
+                <td className="w-[95px] whitespace-nowrap">No. Servis</td>
+                <td className="w-[10px] text-center">:</td>
+                <td className="font-medium">{noServis}</td>
+              </tr>
+              <tr>
+                <td className="whitespace-nowrap">Nama</td>
+                <td className="text-center">:</td>
+                <td className="font-medium uppercase">{customerName}</td>
+              </tr>
+              <tr>
+                <td className="whitespace-nowrap">Telp. WA</td>
+                <td className="text-center">:</td>
+                <td>{maskedPhone}</td>
+              </tr>
+              <tr>
+                <td className="whitespace-nowrap">Tgl Masuk</td>
+                <td className="text-center">:</td>
+                <td>{dateStr}</td>
+              </tr>
+              <tr>
+                <td className="whitespace-nowrap">Barang</td>
+                <td className="text-center">:</td>
+                <td className="font-medium uppercase">{device}</td>
+              </tr>
+              <tr>
+                <td className="whitespace-nowrap">S/N</td>
+                <td className="text-center">:</td>
+                <td>{receiptTx.serialNumber || receiptTx.imei || ''}</td>
+              </tr>
+              <tr>
+                <td className="whitespace-nowrap">Kelengkapan</td>
+                <td className="text-center">:</td>
+                <td className="uppercase">{receiptTx.equipment || 'UNIT'}</td>
+              </tr>
+              <tr>
+                <td className="whitespace-nowrap">Kerusakan</td>
+                <td className="text-center">:</td>
+                <td className="uppercase">{damageDesc}</td>
+              </tr>
+              <tr>
+                <td className="whitespace-nowrap">Ket.Tindakan</td>
+                <td className="text-center">:</td>
+                <td className="uppercase">{actionDesc}</td>
+              </tr>
+              <tr>
+                <td className="whitespace-nowrap">Catatan</td>
+                <td className="text-center">:</td>
+                <td className="uppercase">{noteAuthor}</td>
+              </tr>
+              <tr>
+                <td className="whitespace-nowrap">Biaya Servis</td>
+                <td className="text-center">:</td>
+                <td className="font-medium">{formatRp(totalAmount)}</td>
+              </tr>
+              <tr>
+                <td className="whitespace-nowrap">Uang Muka</td>
+                <td className="text-center">:</td>
+                <td>{formatRp(downPayment)}</td>
+              </tr>
+              <tr>
+                <td className="whitespace-nowrap">Status Bayar</td>
+                <td className="text-center">:</td>
+                <td className="font-bold uppercase">{isPaid ? 'LUNAS' : 'MENUNGGU PEMBAYARAN'}</td>
+              </tr>
+              <tr>
+                <td className="whitespace-nowrap">Cara Bayar</td>
+                <td className="text-center">:</td>
+                <td>{paymentMethod}</td>
+              </tr>
+              <tr>
+                <td className="whitespace-nowrap">Garansi</td>
+                <td className="text-center">:</td>
+                <td>{warrantyStr}</td>
+              </tr>
+              <tr>
+                <td className="whitespace-nowrap">Teknisi</td>
+                <td className="text-center">:</td>
+                <td>{technician}</td>
+              </tr>
+              <tr>
+                <td className="whitespace-nowrap">QC</td>
+                <td className="text-center">:</td>
+                <td>..................</td>
+              </tr>
+              <tr>
+                <td className="whitespace-nowrap">Tgl Ambil</td>
+                <td className="text-center">:</td>
+                <td>{dateStr}</td>
+              </tr>
+              <tr>
+                <td className="whitespace-nowrap">Pengambil</td>
+                <td className="text-center">:</td>
+                <td className="font-medium uppercase">{customerName}</td>
+              </tr>
+            </tbody>
+          </table>
 
           {/* QR CODE AREA */}
-          <div className="text-center py-1">
+          <div className="text-center pt-2 pb-1">
             {qrCodeUrl ? (
               <img 
                 src={qrCodeUrl} 
@@ -397,7 +411,7 @@ export default function ReceiptModal({
             <div>Dicetak {technician} [{printTimestamp}]</div>
             <div className="pt-0.5 leading-tight">
               Terima kasih atas kepercayaan Anda telah melakukan servis di<br />
-              <strong className="tracking-wide">NGALAM FIX PRO</strong>
+              <strong className="tracking-wide text-[10px]">NGALAM FIX PRO</strong>
             </div>
           </div>
         </div>
