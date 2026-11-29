@@ -2,6 +2,7 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { Clock, MapPin, ShieldCheck, Bike } from 'lucide-react';
 import logoImg from '../assets/images/logo-ngalam-fix-pro.jpg';
+import fernovaLogo from '../assets/images/fernova-logo.png';
 
 export default function Footer() {
   return (
@@ -98,11 +99,19 @@ export default function Footer() {
         </div>
       </div>
       <div className="foot-bottom">
-        <div className="wrap" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '6px' }}>
+        <div className="wrap" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '8px' }}>
           <p>© 2026 Ngalam Fix Pro. Hak Cipta Dilindungi. Solusi Cepat, Transparan, Bergaransi.</p>
-          <div style={{ fontSize: '0.74rem', color: '#94a3b8', display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
+          <div style={{ fontSize: '0.76rem', color: '#94a3b8', display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
             <span>Architected &amp; Engineered by</span>
-            <strong style={{ color: '#fbbf24', letterSpacing: '0.05em' }}>FERNOVA</strong>
+            <img 
+              src={fernovaLogo} 
+              alt="Fernova - Ideas Craft Evolve" 
+              style={{ height: '22px', objectFit: 'contain', filter: 'drop-shadow(0 2px 6px rgba(0,0,0,0.4))' }} 
+              onError={(e) => {
+                e.currentTarget.onerror = null;
+                e.currentTarget.src = "/images/fernova-logo.png";
+              }}
+            />
           </div>
         </div>
       </div>

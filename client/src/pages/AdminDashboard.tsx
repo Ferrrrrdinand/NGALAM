@@ -8,6 +8,7 @@ import {
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import logoImg from "../assets/images/logo-ngalam-fix-pro.jpg";
+import fernovaLogo from "../assets/images/fernova-logo.png";
 import { fetchApi, formatRp } from "../utils/api";
 import "./AdminDashboard.css";
 
@@ -673,11 +674,17 @@ export default function AdminDashboard() {
           </button>
 
           {/* Fernova Engineering Watermark */}
-          <div className="mt-3.5 pt-3 border-t border-slate-800/60 text-center">
-            <div className="text-[10px] tracking-wider text-slate-500 uppercase font-medium flex items-center justify-center gap-1.5">
-              <span>Platform by</span>
-              <strong className="text-amber-400 font-black tracking-widest">FERNOVA</strong>
-            </div>
+          <div className="mt-3 pt-3 border-t border-slate-800/60 flex flex-col items-center justify-center gap-1.5">
+            <span className="text-[9.5px] tracking-wider text-slate-500 uppercase font-medium">Platform Architected by</span>
+            <img 
+              src={fernovaLogo} 
+              alt="Fernova" 
+              className="h-6 object-contain opacity-90 hover:opacity-100 transition-opacity" 
+              onError={(e) => {
+                e.currentTarget.onerror = null;
+                e.currentTarget.src = "/images/fernova-logo.png";
+              }}
+            />
           </div>
         </div>
       </aside>

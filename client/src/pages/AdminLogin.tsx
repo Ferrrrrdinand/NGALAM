@@ -7,6 +7,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import logoImg from '../assets/images/logo-ngalam-fix-pro.jpg';
+import fernovaLogo from '../assets/images/fernova-logo.png';
 import './AdminLogin.css';
 
 export default function AdminLogin() {
@@ -281,8 +282,17 @@ export default function AdminLogin() {
                 <span>Lacak Servis Pelanggan</span>
               </Link>
             </div>
-            <div style={{ marginTop: '12px', fontSize: '0.72rem', color: '#64748b', letterSpacing: '0.04em' }}>
-              Crafted &amp; Engineered by <strong style={{ color: '#b45309', fontWeight: 800 }}>FERNOVA</strong>
+            <div style={{ marginTop: '16px', paddingTop: '12px', borderTop: '1px solid #e2e8f0', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '6px' }}>
+              <span style={{ fontSize: '0.68rem', color: '#64748b', letterSpacing: '0.05em', textTransform: 'uppercase' }}>Architected &amp; Engineered by</span>
+              <img 
+                src={fernovaLogo} 
+                alt="Fernova" 
+                style={{ height: '26px', objectFit: 'contain' }}
+                onError={(e) => {
+                  e.currentTarget.onerror = null;
+                  e.currentTarget.src = "/images/fernova-logo.png";
+                }}
+              />
             </div>
           </div>
 
