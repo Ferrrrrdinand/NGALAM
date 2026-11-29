@@ -19,12 +19,44 @@ export default function ReceiptModal({
 }: ReceiptModalProps) {
   const [qrCodeUrl, setQrCodeUrl] = useState<string>('');
 
+  const ticketId = receiptTx 
+    ? String(receiptTx.ticketId || receiptTx.orderId || receiptTx.invoiceNumber || receiptTx.invoiceNo || 'NGF-SERVIS')
+    : '';
+
+  const qrTarget = typeof window !== 'undefined'
+    ? `${window.location.origin}/lacak?id=${encodeURIComponent(ticketId)}`
+    : `https://ngalamfixpro.com/lacak?id=${ticketId}`;
+
+  useEffect(() => {
+    if (!receiptTx) return;
+    let isMounted = true;
+    try {
+      QRCode.toDataURL(qrTarget, {
+        width: 220,
+        margin: 1,
+        errorCorrectionLevel: 'M',
+        color: {
+          dark: '#000000',
+          light: '#ffffff'
+        }
+      })
+        .then((url) => {
+          if (isMounted) setQrCodeUrl(url);
+        })
+        .catch((err) => console.error('[Struk QR Error]', err));
+    } catch (e) {
+      console.error('[Struk QR Exception]', e);
+    }
+    return () => {
+      isMounted = false;
+    };
+  }, [qrTarget, receiptTx]);
+
   if (!receiptTx) return null;
 
   const isPaid = receiptTx.isPaid !== false && receiptTx.status !== 'Menunggu Pelunasan (Draft Struk)';
 
   // Format data with safe fallback null checks
-  const ticketId = String(receiptTx.ticketId || receiptTx.orderId || receiptTx.invoiceNumber || receiptTx.invoiceNo || 'NGF-SERVIS');
   const rawId = String(receiptTx.invoiceNumber || receiptTx.invoiceNo || ticketId || '');
   const noServis = rawId.replace(/[^0-9]/g, '') || String(Date.now()).slice(-10);
   const customerName = String(receiptTx.customerName || receiptTx.name || 'PELANGGAN').toUpperCase();
@@ -62,11 +94,6 @@ export default function ReceiptModal({
   // Kerusakan & Tindakan
   const damageDesc = String(receiptTx.damage || receiptTx.serviceItem || 'GANTI LCD OLED').toUpperCase();
   const actionDesc = String(receiptTx.actionTaken || receiptTx.serviceItem || damageDesc).toUpperCase();
-
-  // QR Code URL for live tracking & warranty verification
-  const qrTarget = typeof window !== 'undefined'
-    ? `${window.location.origin}/lacak?id=${encodeURIComponent(ticketId)}`
-    : `https://ngalamfixpro.com/lacak?id=${ticketId}`;
 
   // Dedicated direct printer function for 58mm thermal printers
   const triggerThermalPrint = () => {
@@ -187,30 +214,6 @@ export default function ReceiptModal({
       printWindow.close();
     }, 350);
   };
-
-  useEffect(() => {
-    let isMounted = true;
-    try {
-      QRCode.toDataURL(qrTarget, {
-        width: 220,
-        margin: 1,
-        errorCorrectionLevel: 'M',
-        color: {
-          dark: '#000000',
-          light: '#ffffff'
-        }
-      })
-        .then((url) => {
-          if (isMounted) setQrCodeUrl(url);
-        })
-        .catch((err) => console.error('[Struk QR Error]', err));
-    } catch (e) {
-      console.error('[Struk QR Exception]', e);
-    }
-    return () => {
-      isMounted = false;
-    };
-  }, [qrTarget]);
 
   return (
     <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
