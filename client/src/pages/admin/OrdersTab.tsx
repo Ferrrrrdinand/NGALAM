@@ -156,18 +156,18 @@ export default function OrdersTab({
       </div>
 
       {/* TABLE CARD */}
-      <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
+      <div className="bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden transition-all">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs text-slate-600">
-            <thead className="bg-slate-50/80 text-slate-700 font-semibold border-b border-slate-200/80 text-[11px] uppercase tracking-wider">
+            <thead className="bg-gradient-to-r from-slate-900 via-slate-800 to-slate-900 text-slate-100 font-bold border-b border-slate-700 text-[11px] uppercase tracking-wider">
               <tr>
-                <th className="py-3.5 px-5">Tiket Servis</th>
-                <th className="py-3.5 px-5">Pelanggan</th>
-                <th className="py-3.5 px-5">Perangkat &amp; Kerusakan</th>
-                <th className="py-3.5 px-5">Progres Lab</th>
-                <th className="py-3.5 px-5">Biaya</th>
-                <th className="py-3.5 px-5 text-center">Status</th>
-                <th className="py-3.5 px-5 text-right">Aksi</th>
+                <th className="py-4 px-5">Tiket Servis</th>
+                <th className="py-4 px-5">Pelanggan</th>
+                <th className="py-4 px-5">Perangkat &amp; Kerusakan</th>
+                <th className="py-4 px-5">Progres Lab</th>
+                <th className="py-4 px-5">Biaya</th>
+                <th className="py-4 px-5 text-center">Status</th>
+                <th className="py-4 px-5 text-right">Aksi</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 font-normal">
@@ -188,10 +188,10 @@ export default function OrdersTab({
                   </td>
                 </tr>
               ) : (
-                displayedOrders.map((o) => {
+                displayedOrders.map((o, rowIdx) => {
                   const stepBadge = getStepBadge(o.currentStep || 1);
                   return (
-                    <tr key={o.id} className="hover:bg-slate-50/70 transition-colors group">
+                    <tr key={o.id} className={`transition-colors group hover:bg-amber-50/40 ${rowIdx % 2 === 1 ? 'bg-slate-50/50' : 'bg-white'}`}>
                       
                       {/* Ticket Number */}
                       <td className="py-3.5 px-5 align-top">

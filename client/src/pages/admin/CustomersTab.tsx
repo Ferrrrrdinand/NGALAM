@@ -386,15 +386,15 @@ export default function CustomersTab({
 
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs text-slate-600">
-            <thead className="bg-slate-50/80 text-slate-700 font-semibold border-b border-slate-200/80 text-[11px] uppercase tracking-wider">
+            <thead className="bg-gradient-to-r from-slate-900 via-slate-800 to-slate-900 text-slate-100 font-bold border-b border-slate-700 text-[11px] uppercase tracking-wider">
               <tr>
-                <th className="py-3.5 px-4">Nama Pelanggan</th>
-                <th className="py-3.5 px-4">Kontak WhatsApp &amp; Email</th>
-                <th className="py-3.5 px-4">Kata Sandi Akun</th>
-                <th className="py-3.5 px-4">Wilayah &amp; Mitra Pengajak</th>
-                <th className="py-3.5 px-4">Riwayat Servis</th>
-                <th className="py-3.5 px-4">Status</th>
-                <th className="py-3.5 px-4 text-right">Aksi Admin</th>
+                <th className="py-4 px-4">Nama Pelanggan</th>
+                <th className="py-4 px-4">Kontak WhatsApp &amp; Email</th>
+                <th className="py-4 px-4">Kata Sandi Akun</th>
+                <th className="py-4 px-4">Wilayah &amp; Mitra Pengajak</th>
+                <th className="py-4 px-4">Riwayat Servis</th>
+                <th className="py-4 px-4">Status</th>
+                <th className="py-4 px-4 text-right">Aksi Admin</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 font-normal">
@@ -420,7 +420,7 @@ export default function CustomersTab({
                   const isHashed = Boolean(c.password && String(c.password).startsWith('$2'));
 
                   return (
-                    <tr key={idx} className="hover:bg-amber-50/20 transition-colors">
+                    <tr key={idx} className={`transition-colors group hover:bg-amber-50/40 ${idx % 2 === 1 ? 'bg-slate-50/50' : 'bg-white'}`}>
                       {/* Nama Pelanggan */}
                       <td className="py-3.5 px-4">
                         <strong className="text-slate-900 block text-xs font-bold leading-tight">{c.name}</strong>
