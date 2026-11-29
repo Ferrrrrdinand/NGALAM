@@ -2,9 +2,9 @@ import React, { useState, useMemo } from 'react';
 import { 
   UserCheck, Search, Phone, Mail, Key, Eye, EyeOff, Edit3, ShieldCheck, 
   ShoppingBag, MapPin, Tag, QrCode, Printer, FolderArchive, DownloadCloud, 
-  X, CheckSquare, Square, Sparkles
+  X, CheckSquare, Square, Sparkles, Trash2
 } from 'lucide-react';
-import { formatRp } from '../../utils/api';
+import { formatRp, fetchApi } from '../../utils/api';
 import EditCustomerModal from './EditCustomerModal';
 import MemberQrCardModal from '../../components/MemberQrCardModal';
 import QrStickerCard from '../../components/QrStickerCard';
@@ -14,17 +14,45 @@ interface CustomersTabProps {
   customers: any[];
   loading?: boolean;
   onCustomerUpdated?: (updated: any) => void;
+  currentUser?: any;
+  onRefresh?: () => void;
 }
 
 export default function CustomersTab({
   customers,
   loading,
-  onCustomerUpdated
+  onCustomerUpdated,
+  currentUser,
+  onRefresh
 }: CustomersTabProps) {
   const [searchTerm, setSearchTerm] = useState('');
   const [editingCustomer, setEditingCustomer] = useState<any>(null);
   const [selectedCustomerQr, setSelectedCustomerQr] = useState<any>(null);
   const [revealedPasswords, setRevealedPasswords] = useState<Record<string, boolean>>({});
+  const isFerdinand = currentUser && (
+    String(currentUser.username || '').toLowerCase() === 'ferdinand' ||
+    currentUser.role === 'superadmin' ||
+    currentUser.category === 'Owner Root'
+  );
+
+  const handleDeleteCustomer = async (cust: any) => {
+    if (!window.confirm(`PERINGATAN ROOT FERDINAND:\nApakah Anda yakin ingin menghapus akun member/pelanggan "${cust.name || cust.customerName || cust.id}" secara permanen?`)) {
+      return;
+    }
+    try {
+      const res = await fetchApi(`/api/admin/users/${encodeURIComponent(cust.id || cust.username || cust.whatsapp)}`, {
+        method: 'DELETE'
+      });
+      if (res.ok && res.data.success) {
+        alert(res.data.message || 'Akun member/pelanggan berhasil dihapus.');
+        if (onRefresh) onRefresh();
+      } else {
+        alert(res.data?.message || 'Gagal menghapus member.');
+      }
+    } catch (err: any) {
+      alert(err.message || 'Koneksi server bermasalah.');
+    }
+  };
 
   // Batch Print & ZIP 100 Member state
   const [showBatchPrintModal, setShowBatchPrintModal] = useState(false);
@@ -520,6 +548,18 @@ export default function CustomersTab({
                             <Edit3 className="w-3.5 h-3.5 text-amber-700" />
                             <span>Edit</span>
                           </button>
+
+                          {isFerdinand && (
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteCustomer(c)}
+                              className="inline-flex items-center gap-1 px-2 py-1.5 rounded-lg border border-rose-300 bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold text-xs cursor-pointer shadow-2xs transition-all"
+                              title="Hapus Akun Member Permanen (Super Root Ferdinand)"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                              <span className="hidden sm:inline">Hapus</span>
+                            </button>
+                          )}
                         </div>
                       </td>
                     </tr>

@@ -4,7 +4,7 @@ import {
   Banknote, X, Users, Wallet, ArrowDownRight, 
   Edit3, Key, Phone, Eye, EyeOff, Search,
   QrCode, Printer, Download, Copy, Check, ExternalLink, ShieldCheck, Tag, Sparkles,
-  FolderArchive, CheckSquare, Square, DownloadCloud, PlusCircle
+  FolderArchive, CheckSquare, Square, DownloadCloud, PlusCircle, Trash2
 } from 'lucide-react';
 import { formatRp, fetchApi } from '../../utils/api';
 import EditMitraModal from './EditMitraModal';
@@ -20,7 +20,8 @@ export default function MitraTab({
   setPayoutAmount,
   handlePayoutSubmit,
   onMitraUpdated,
-  onRefresh
+  onRefresh,
+  currentUser
 }: {
   mitras: any[];
   loading?: boolean;
@@ -31,6 +32,7 @@ export default function MitraTab({
   handlePayoutSubmit?: (e: React.FormEvent) => void;
   onMitraUpdated?: (updated: any) => void;
   onRefresh?: () => void;
+  currentUser?: any;
 }) {
   const [editingMitra, setEditingMitra] = useState<any>(null);
   const [selectedQrMitra, setSelectedQrMitra] = useState<any>(null);
@@ -43,6 +45,30 @@ export default function MitraTab({
   const [downloadingZip, setDownloadingZip] = useState(false);
   const [downloadProgress, setDownloadProgress] = useState<string | null>(null);
   const [generatingBatch, setGeneratingBatch] = useState(false);
+  const isFerdinand = currentUser && (
+    String(currentUser.username || '').toLowerCase() === 'ferdinand' ||
+    currentUser.role === 'superadmin' ||
+    currentUser.category === 'Owner Root'
+  );
+
+  const handleDeleteMitra = async (mitra: any) => {
+    if (!window.confirm(`PERINGATAN ROOT FERDINAND:\nApakah Anda yakin ingin menghapus akun mitra "${mitra.name || mitra.username}" (${mitra.id}) secara permanen?`)) {
+      return;
+    }
+    try {
+      const res = await fetchApi(`/api/admin/users/${encodeURIComponent(mitra.id || mitra.username)}`, {
+        method: 'DELETE'
+      });
+      if (res.ok && res.data.success) {
+        alert(res.data.message || 'Akun mitra berhasil dihapus.');
+        if (onRefresh) onRefresh();
+      } else {
+        alert(res.data?.message || 'Gagal menghapus mitra.');
+      }
+    } catch (err: any) {
+      alert(err.message || 'Koneksi server bermasalah.');
+    }
+  };
 
   const handleGenerateNext100Mitra = async () => {
     if (!confirm('Buat 100 slot akun Mitra Pre-Registered berikutnya ke database?')) return;
@@ -600,6 +626,18 @@ export default function MitraTab({
                             >
                               <Banknote className="w-3.5 h-3.5" />
                               <span>Cairkan</span>
+                            </button>
+                          )}
+
+                          {isFerdinand && (
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteMitra(m)}
+                              className="inline-flex items-center gap-1 px-2 py-1.5 rounded-lg border border-rose-300 bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold text-xs cursor-pointer shadow-2xs transition-all"
+                              title="Hapus Akun Mitra Permanen (Super Root Ferdinand)"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                              <span className="hidden sm:inline">Hapus</span>
                             </button>
                           )}
                         </div>

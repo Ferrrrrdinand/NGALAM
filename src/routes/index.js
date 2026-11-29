@@ -580,4 +580,48 @@ router.delete('/admin/activity-logs/clear', async (req, res) => {
   }
 });
 
+// DELETE /api/admin/users/:id - Hapus akun pengguna (Mitra, Member/Customer, Teknisi, dll)
+// KHUSUS USER FERDINAND (Super Root)
+router.delete('/admin/users/:id', async (req, res) => {
+  try {
+    const authHeader = req.headers.authorization || '';
+    const token = authHeader.replace(/^Bearer\s+/i, '');
+    const { getSessionUser } = require('../../services/authService');
+    const user = getSessionUser(token);
+
+    const isFerdinand = user && (
+      String(user.username || '').toLowerCase() === 'ferdinand' ||
+      user.role === 'superadmin' ||
+      user.category === 'Owner Root'
+    );
+
+    if (!isFerdinand) {
+      return res.status(403).json({
+        success: false,
+        message: 'Akses Ditolak: Hanya Super Root Ferdinand yang memiliki hak istimewa menghapus akun pengguna/mitra/member.'
+      });
+    }
+
+    const targetId = req.params.id;
+    if (!targetId) {
+      return res.status(400).json({ success: false, message: 'ID pengguna tidak valid.' });
+    }
+
+    // Proteksi akun root ferdinand agar tidak terhapus sendiri
+    if (String(targetId).toLowerCase() === 'ferdinand' || String(targetId) === 'USR-ADMIN-03') {
+      return res.status(400).json({ success: false, message: 'Akun Owner Super Root Ferdinand tidak dapat dihapus.' });
+    }
+
+    const { deleteUserById } = require('../../services/userService');
+    const success = await deleteUserById(targetId);
+
+    return res.json({
+      success: true,
+      message: `Akun pengguna (${targetId}) berhasil dihapus permanen oleh Ferdinand.`
+    });
+  } catch (err) {
+    return res.status(500).json({ success: false, error: err.message });
+  }
+});
+
 module.exports = router;

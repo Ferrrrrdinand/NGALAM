@@ -452,9 +452,48 @@ async function updateUserById(id, updates = {}) {
   return merged;
 }
 
+/**
+ * Hapus pengguna dari database PostgreSQL dan cache memori (Hanya Super Root)
+ * @param {string} userId
+ */
+async function deleteUserById(userId) {
+  if (!userId) return false;
+  const cleanId = String(userId).trim();
+
+  // 1. Hapus dari PostgreSQL via Sequelize atau direct query
+  if (db.sequelize) {
+    try {
+      await db.sequelize.query('DELETE FROM users WHERE id = :id OR raw_data->>\'id\' = :id;', {
+        replacements: { id: cleanId }
+      });
+    } catch (err) {
+      console.warn('[UserService] Error deleting from PostgreSQL users table:', err.message);
+    }
+  }
+
+  // 2. Hapus dari cache memory
+  for (const bucket of ['admin', 'kasir', 'teknisi', 'mitra', 'customer']) {
+    const list = getBucket(bucket);
+    const updated = list.filter((u) => String(u.id || '').trim() !== cleanId && String(u.username || '').trim() !== cleanId);
+    setBucket(bucket, updated);
+  }
+
+  // 3. Log aktivitas
+  try {
+    await db.logActivity('USER_DELETED_BY_ROOT', 'users', cleanId, {
+      id: cleanId,
+      deletedAt: new Date().toISOString(),
+      performedBy: 'Ferdinand (Owner Super Root)'
+    });
+  } catch (_) {}
+
+  return true;
+}
+
 module.exports = {
   refreshUsersFromDb,
   syncUserToPostgres,
+  deleteUserById,
   getAdminUsers,
   saveAdminUsers,
   getKasirUsers,

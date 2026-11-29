@@ -905,6 +905,7 @@ export default function AdminDashboard() {
               handlePayoutSubmit={handlePayoutSubmit}
               onMitraUpdated={handleMitraUpdated}
               onRefresh={loadData}
+              currentUser={user}
             />
           )}
 
@@ -913,6 +914,8 @@ export default function AdminDashboard() {
               customers={customers}
               loading={loading}
               onCustomerUpdated={handleCustomerUpdated}
+              currentUser={user}
+              onRefresh={loadData}
             />
           )}
 
