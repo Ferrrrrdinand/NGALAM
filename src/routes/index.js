@@ -399,4 +399,185 @@ router.get('/activity-logs', async (req, res) => {
   }
 });
 
+// ============================================================
+// SUPER ADMIN ONLY ENDPOINTS (KHUSUS USER: FERDINAND / ROLE: SUPERADMIN)
+// ============================================================
+const os = require('os');
+
+// GET /api/admin/system-status - Detail CPU, Memory, Disk, dan Database Usage
+router.get('/admin/system-status', async (req, res) => {
+  try {
+    // Check auth user
+    const authHeader = req.headers.authorization || '';
+    const token = authHeader.replace(/^Bearer\s+/i, '');
+    const { getSessionUser } = require('../../services/authService');
+    const user = getSessionUser(token);
+
+    const isFerdinand = user && (
+      String(user.username || '').toLowerCase() === 'ferdinand' ||
+      user.role === 'superadmin' ||
+      user.category === 'Owner Root'
+    );
+
+    if (!isFerdinand) {
+      return res.status(403).json({
+        success: false,
+        message: 'Akses Ditolak: Fitur Server Monitor & Hardware Metrics ini hanya dapat diakses oleh Super Root Ferdinand.'
+      });
+    }
+
+    // 1. CPU Metrics
+    const cpus = os.cpus();
+    const cpuModel = cpus && cpus.length > 0 ? cpus[0].model : 'Multi-Core Server Processor';
+    const cpuCount = cpus ? cpus.length : 1;
+    const loadAvg = os.loadavg(); // 1, 5, 15 min load
+
+    // 2. Memory / RAM Metrics
+    const totalMem = os.totalmem();
+    const freeMem = os.freemem();
+    const usedMem = totalMem - freeMem;
+    const memUsagePercent = Math.round((usedMem / totalMem) * 100);
+
+    // 3. Process / Node.js Memory
+    const processMem = process.memoryUsage();
+
+    // 4. Database Metrics (PostgreSQL Neon / Local)
+    let dbMetrics = {
+      connected: false,
+      databaseName: 'postgres',
+      usedBytes: 0,
+      usedPretty: '0 MB',
+      allocatedBytes: 512 * 1024 * 1024, // Standard tier baseline 512MB
+      allocatedPretty: '512 MB',
+      usagePercent: 0,
+      activeConnections: 0,
+      tableCounts: {}
+    };
+
+    if (db.sequelize) {
+      try {
+        const [sizeResult] = await db.sequelize.query(`
+          SELECT pg_database_size(current_database()) AS db_bytes;
+        `);
+        if (sizeResult && sizeResult.length > 0) {
+          const bytes = Number(sizeResult[0].db_bytes) || 0;
+          dbMetrics.connected = true;
+          dbMetrics.databaseName = db.sequelize.config.database || 'postgres';
+          dbMetrics.usedBytes = bytes;
+          dbMetrics.usedPretty = (bytes / (1024 * 1024)).toFixed(2) + ' MB';
+          
+          // Kuota Neon free tier / standar: 512MB (atau 3GB)
+          const quotaBytes = 512 * 1024 * 1024;
+          dbMetrics.allocatedBytes = quotaBytes;
+          dbMetrics.allocatedPretty = '512 MB';
+          dbMetrics.usagePercent = Math.min(100, Number(((bytes / quotaBytes) * 100).toFixed(2)));
+        }
+
+        // Active connection count
+        const [connResult] = await db.sequelize.query(`
+          SELECT count(*) as total_conns FROM pg_stat_activity WHERE datname = current_database();
+        `).catch(() => [[]]);
+        if (connResult && connResult.length > 0) {
+          dbMetrics.activeConnections = Number(connResult[0].total_conns) || 1;
+        }
+
+        // Row counts per table
+        dbMetrics.tableCounts = {
+          users: await db.User.count().catch(() => 0),
+          orders: await db.Order.count().catch(() => 0),
+          transactions: await db.Transaction.count().catch(() => 0),
+          finances: await db.Finance.count().catch(() => 0),
+          activity_logs: await db.sequelize.query('SELECT count(*) as cnt FROM activity_logs;').then(r => Number(r[0][0]?.cnt || 0)).catch(() => 0)
+        };
+      } catch (dbErr) {
+        dbMetrics.error = dbErr.message;
+      }
+    }
+
+    // 5. Server Details
+    const serverDetails = {
+      platform: os.platform(),
+      release: os.release(),
+      hostname: os.hostname(),
+      uptimeSeconds: Math.floor(os.uptime()),
+      processUptimeSeconds: Math.floor(process.uptime()),
+      nodeVersion: process.version,
+      cpu: {
+        model: cpuModel,
+        cores: cpuCount,
+        load1m: loadAvg[0].toFixed(2),
+        load5m: loadAvg[1].toFixed(2),
+        load15m: loadAvg[2].toFixed(2)
+      },
+      ram: {
+        total: (totalMem / (1024 * 1024 * 1024)).toFixed(2) + ' GB',
+        used: (usedMem / (1024 * 1024 * 1024)).toFixed(2) + ' GB',
+        free: (freeMem / (1024 * 1024 * 1024)).toFixed(2) + ' GB',
+        usagePercent: memUsagePercent,
+        processRss: (processMem.rss / (1024 * 1024)).toFixed(2) + ' MB',
+        processHeapUsed: (processMem.heapUsed / (1024 * 1024)).toFixed(2) + ' MB'
+      },
+      database: dbMetrics
+    };
+
+    return res.json({
+      success: true,
+      timestamp: new Date().toISOString(),
+      authorizedAs: 'Ferdinand (Owner Super Root)',
+      server: serverDetails
+    });
+  } catch (err) {
+    return res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+// DELETE /api/admin/activity-logs/clear - Bersihkan seluruh riwayat log audit (HANYA FERDINAND)
+router.delete('/admin/activity-logs/clear', async (req, res) => {
+  try {
+    const authHeader = req.headers.authorization || '';
+    const token = authHeader.replace(/^Bearer\s+/i, '');
+    const { getSessionUser } = require('../../services/authService');
+    const user = getSessionUser(token);
+
+    const isFerdinand = user && (
+      String(user.username || '').toLowerCase() === 'ferdinand' ||
+      user.role === 'superadmin' ||
+      user.category === 'Owner Root'
+    );
+
+    if (!isFerdinand) {
+      return res.status(403).json({
+        success: false,
+        message: 'Akses Ditolak: Hanya Super Root Ferdinand yang memiliki hak istimewa menghapus seluruh audit log.'
+      });
+    }
+
+    let deletedCount = 0;
+
+    // 1. Bersihkan di PostgreSQL
+    if (db.sequelize) {
+      try {
+        const [delResult] = await db.sequelize.query('DELETE FROM activity_logs;');
+        deletedCount = delResult?.rowCount || 1;
+      } catch (dbErr) {
+        console.warn('[Clear Logs DB]', dbErr.message);
+      }
+    }
+
+    // 2. Bersihkan file lokal jika ada
+    const { saveTable } = require('../../services/localStore');
+    try {
+      saveTable('activity_logs', []);
+    } catch (_) {}
+
+    return res.json({
+      success: true,
+      message: 'Seluruh riwayat log audit keamanan berhasil dikosongkan secara permanen oleh Ferdinand.',
+      deletedAt: new Date().toISOString()
+    });
+  } catch (err) {
+    return res.status(500).json({ success: false, error: err.message });
+  }
+});
+
 module.exports = router;

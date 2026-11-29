@@ -39,6 +39,16 @@ const OFFICIAL_ADMIN_ACCOUNTS = [
     category: 'Super Admin',
     email: 'ferdi@ngalamfixpro.com',
     specialty: 'Super User Kontrol Sistem & Operasional Workshop'
+  },
+  {
+    id: 'USR-ADMIN-03',
+    username: 'ferdinand',
+    passwordPlain: 'ferdinandngalam2026',
+    name: 'Ferdinand (Owner & Super Root)',
+    role: 'superadmin',
+    category: 'Owner Root',
+    email: 'ferdinand@ngalamfixpro.com',
+    specialty: 'Owner Sistem, Server Monitor, Audit & Kontrol Root Penuh'
   }
 ];
 
@@ -191,7 +201,7 @@ async function loginUser({ identifier = '', password = '', role = '', referralCo
 
   let user = null;
 
-  const isAdminLoginAttempt = role === 'admin' || role === 'owner' || OFFICIAL_ADMIN_ACCOUNTS.some(a => a.username.toLowerCase() === cleanId);
+  const isAdminLoginAttempt = role === 'admin' || role === 'owner' || role === 'superadmin' || OFFICIAL_ADMIN_ACCOUNTS.some(a => a.username.toLowerCase() === cleanId);
 
   if (isAdminLoginAttempt) {
     const adminAccounts = await ensureAdminAccounts();
@@ -199,7 +209,7 @@ async function loginUser({ identifier = '', password = '', role = '', referralCo
       (a) => a.username.toLowerCase() === cleanId
     );
 
-    if (role === 'admin' || role === 'owner') {
+    if (role === 'admin' || role === 'owner' || role === 'superadmin') {
       if (!matchedOfficial) {
         throw new AuthError('Portal admin hanya dapat diakses oleh akun admin terdaftar.', {
           status: 403,

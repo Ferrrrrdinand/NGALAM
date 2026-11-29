@@ -21,6 +21,7 @@ import MitraTab from "./admin/MitraTab";
 import CustomersTab from "./admin/CustomersTab";
 import PromosTab from "./admin/PromosTab";
 import LogsTab from "./admin/LogsTab";
+import ServerMonitorTab from "./admin/ServerMonitorTab";
 import ReceiptModal from "./admin/ReceiptModal";
 import ProspectsTab from "./admin/ProspectsTab";
 import WarrantyTab from "./admin/WarrantyTab";
@@ -555,7 +556,10 @@ export default function AdminDashboard() {
 
     { section: 'Promosi & Sistem' },
     { id: 'promos', label: 'Banner & Voucher Promo', icon: <Gift className="w-4 h-4 shrink-0" />, count: promos.length },
-    { id: 'logs', label: 'Log Audit Keamanan', icon: <ShieldCheck className="w-4 h-4 shrink-0" />, count: activityLogs.length }
+    { id: 'logs', label: 'Log Audit Keamanan', icon: <ShieldCheck className="w-4 h-4 shrink-0" />, count: activityLogs.length },
+    ...(String(user?.username || '').toLowerCase() === 'ferdinand' || user?.role === 'superadmin' ? [
+      { id: 'server', label: 'Server & DB Monitor', icon: <Database className="w-4 h-4 shrink-0 text-amber-400" /> }
+    ] : [])
   ];
 
   if (authLoading && !user) {
@@ -927,6 +931,10 @@ export default function AdminDashboard() {
 
           {activeTab === "logs" && (
             <LogsTab activityLogs={activityLogs} />
+          )}
+
+          {activeTab === "server" && (
+            <ServerMonitorTab currentUser={user} onLogsCleared={loadData} />
           )}
 
           <ReceiptModal
