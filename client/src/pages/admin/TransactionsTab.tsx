@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from 'react';
+import NLoadingSpinner from '../../components/NLoadingSpinner';
 import {
   FileSpreadsheet,
   Printer,
@@ -393,10 +394,7 @@ export default function TransactionsTab({
               {loading ? (
                 <tr>
                   <td colSpan={9} className="py-16 text-center">
-                    <div className="flex flex-col items-center justify-center gap-3">
-                      <div className="w-8 h-8 rounded-full border-2 border-slate-200 border-t-amber-600 animate-spin"></div>
-                      <span className="text-xs font-semibold text-slate-500">Memuat faktur transaksi kasir...</span>
-                    </div>
+                    <NLoadingSpinner size="md" text="Memuat faktur transaksi kasir..." />
                   </td>
                 </tr>
               ) : filteredTransactions.length === 0 ? (

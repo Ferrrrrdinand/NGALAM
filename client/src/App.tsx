@@ -1,6 +1,7 @@
 import React, { useEffect, Suspense, lazy } from 'react';
 import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import PublicLayout from './components/PublicLayout';
+import NLoadingSpinner from './components/NLoadingSpinner';
 
 // Pages
 import Home from './pages/Home';
@@ -45,7 +46,11 @@ export default function App() {
   }, [location.search]);
 
   return (
-    <Suspense fallback={<div style={{ minHeight: '60vh', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#64748b', fontSize: '0.85rem', fontWeight: 600 }}>Memuat dashboard...</div>}>
+    <Suspense fallback={
+      <div className="min-h-screen flex items-center justify-center bg-slate-900">
+        <NLoadingSpinner size="lg" text="Memuat Ngalam Fix Pro..." theme="dark" />
+      </div>
+    }>
     <Routes>
       {/* Public Pages with Permanent Navbar, Footer, and Chatbot */}
       <Route element={<PublicLayout />}>

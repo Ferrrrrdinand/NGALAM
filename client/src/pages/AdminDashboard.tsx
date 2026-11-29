@@ -24,6 +24,7 @@ import LogsTab from "./admin/LogsTab";
 import ReceiptModal from "./admin/ReceiptModal";
 import ProspectsTab from "./admin/ProspectsTab";
 import WarrantyTab from "./admin/WarrantyTab";
+import NLoadingSpinner from "../components/NLoadingSpinner";
 export default function AdminDashboard() {
   const { user, loading: authLoading, logoutStaff } = useAuth();
   const navigate = useNavigate();
@@ -560,10 +561,7 @@ export default function AdminDashboard() {
   if (authLoading && !user) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-slate-900 text-white">
-        <div className="flex flex-col items-center gap-3">
-          <RefreshCw className="w-8 h-8 text-amber-500 animate-spin" />
-          <span className="text-sm font-semibold tracking-wide text-slate-300">Memverifikasi sesi staf...</span>
-        </div>
+        <NLoadingSpinner size="lg" text="Memverifikasi sesi staf..." theme="dark" />
       </div>
     );
   }

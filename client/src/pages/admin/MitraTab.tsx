@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from 'react';
+import NLoadingSpinner from '../../components/NLoadingSpinner';
 import { 
   Banknote, X, Users, Wallet, ArrowDownRight, 
   Edit3, Key, Phone, Eye, EyeOff, Search,
@@ -422,10 +423,7 @@ export default function MitraTab({
               {loading ? (
                 <tr>
                   <td colSpan={7} className="py-16 text-center">
-                    <div className="flex flex-col items-center justify-center gap-3">
-                      <div className="w-8 h-8 rounded-full border-2 border-slate-200 border-t-amber-600 animate-spin"></div>
-                      <span className="text-xs font-semibold text-slate-500">Memuat data mitra...</span>
-                    </div>
+                    <NLoadingSpinner size="md" text="Memuat data mitra..." />
                   </td>
                 </tr>
               ) : filteredMitras.length === 0 ? (
