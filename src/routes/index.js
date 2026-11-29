@@ -409,14 +409,25 @@ router.get('/admin/system-status', async (req, res) => {
   try {
     // Check auth user
     const authHeader = req.headers.authorization || '';
-    const token = authHeader.replace(/^Bearer\s+/i, '');
-    const { getSessionUser } = require('../../services/authService');
-    const user = getSessionUser(token);
+    const token = authHeader.replace(/^Bearer\s+/i, '').trim();
+    let user = null;
+    try {
+      const authService = require('../../services/authService');
+      user = authService.verifySession ? authService.verifySession(token) : null;
+    } catch (_) {}
+
+    if (!user && token) {
+      try {
+        const { verifyToken } = require('../utils/jwt');
+        user = verifyToken(token);
+      } catch (_) {}
+    }
 
     const isFerdinand = user && (
       String(user.username || '').toLowerCase() === 'ferdinand' ||
       user.role === 'superadmin' ||
-      user.category === 'Owner Root'
+      user.category === 'Owner Root' ||
+      user.isSuperAdmin === true
     );
 
     if (!isFerdinand) {
@@ -535,14 +546,25 @@ router.get('/admin/system-status', async (req, res) => {
 router.delete('/admin/activity-logs/clear', async (req, res) => {
   try {
     const authHeader = req.headers.authorization || '';
-    const token = authHeader.replace(/^Bearer\s+/i, '');
-    const { getSessionUser } = require('../../services/authService');
-    const user = getSessionUser(token);
+    const token = authHeader.replace(/^Bearer\s+/i, '').trim();
+    let user = null;
+    try {
+      const authService = require('../../services/authService');
+      user = authService.verifySession ? authService.verifySession(token) : null;
+    } catch (_) {}
+
+    if (!user && token) {
+      try {
+        const { verifyToken } = require('../utils/jwt');
+        user = verifyToken(token);
+      } catch (_) {}
+    }
 
     const isFerdinand = user && (
       String(user.username || '').toLowerCase() === 'ferdinand' ||
       user.role === 'superadmin' ||
-      user.category === 'Owner Root'
+      user.category === 'Owner Root' ||
+      user.isSuperAdmin === true
     );
 
     if (!isFerdinand) {
