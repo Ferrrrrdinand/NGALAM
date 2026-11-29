@@ -756,6 +756,10 @@ export default function AdminDashboard() {
               filteredOrders={filteredOrders}
               warranties={warranties}
               onGoToWarranty={() => setActiveTab('warranties')}
+              onOrderUpdated={(updated) => {
+                setOrders((prev) => prev.map((o) => (o.id === updated.id ? { ...o, ...updated } : o)));
+                loadData();
+              }}
               onSelectOrderForPayment={(o) => {
                 const numericCost = Number(String(o.subtotal || o.cost || o.estimatedCost || "0").replace(/\D/g, "")) || 0;
                 const defaultTotal = numericCost > 0 ? numericCost : 250000;
