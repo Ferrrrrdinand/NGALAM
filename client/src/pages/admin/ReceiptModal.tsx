@@ -69,8 +69,10 @@ export default function ReceiptModal({
     : (phone.length > 7 ? `${phone.slice(0, 4)}***${phone.slice(-4)}` : phone);
 
   const device = String(receiptTx.phoneType || receiptTx.device || 'SMARTPHONE').toUpperCase();
-  const technician = String(receiptTx.technician || receiptTx.cashier || receiptTx.cashierName || 'bayu');
-  const noteAuthor = String(receiptTx.noteAuthor || receiptTx.csName || 'ANGGA');
+  const rawTech = String(receiptTx.technician || receiptTx.cashier || receiptTx.cashierName || 'Admin');
+  const technician = rawTech.includes('(') ? rawTech.split('(')[0].trim() : rawTech;
+  const rawAuthor = String(receiptTx.noteAuthor || receiptTx.csName || 'ADMIN');
+  const noteAuthor = rawAuthor.includes('(') ? rawAuthor.split('(')[0].trim() : rawAuthor;
   
   // Format dates: 22 Nov 2026 [bayu]
   const today = new Date();
@@ -251,44 +253,54 @@ export default function ReceiptModal({
         }
       `}</style>
 
-      <div className="bg-white rounded-3xl max-w-sm w-full p-5 shadow-2xl space-y-4 max-h-[92vh] overflow-y-auto">
+      <div className="bg-slate-900/90 rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-700/80 space-y-4 max-h-[94vh] flex flex-col">
         
         {/* Modal Header */}
-        <div className="flex items-center justify-between border-b pb-3 no-print">
-          <div className="flex items-center gap-2">
-            <span className="text-xs font-bold text-slate-900 flex items-center gap-1.5">
-              <Printer className="w-4 h-4 text-amber-600" /> Nota &amp; Struk Servis
-            </span>
-            <span className={`px-2 py-0.5 rounded-full text-[10px] font-black ${
-              isPaid ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-900 animate-pulse'
+        <div className="flex items-center justify-between border-b border-slate-700/80 pb-3.5 no-print shrink-0">
+          <div className="flex items-center gap-2.5">
+            <div className="w-8 h-8 rounded-xl bg-amber-500/20 text-amber-400 flex items-center justify-center border border-amber-500/30">
+              <Printer className="w-4 h-4" />
+            </div>
+            <div>
+              <div className="text-sm font-bold text-white leading-tight">
+                Preview Nota Servis
+              </div>
+              <div className="text-[10px] text-slate-400 font-mono">
+                Format Thermal POS 58mm
+              </div>
+            </div>
+            <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-black tracking-wide uppercase ${
+              isPaid ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/40' : 'bg-amber-500/20 text-amber-400 border border-amber-500/40 animate-pulse'
             }`}>
               {isPaid ? 'LUNAS' : 'DRAFT'}
             </span>
           </div>
           <button
             onClick={() => setReceiptTx(null)}
-            className="p-1 rounded-lg hover:bg-slate-100 text-slate-400 hover:text-slate-600 cursor-pointer"
+            className="p-1.5 rounded-xl hover:bg-slate-800 text-slate-400 hover:text-white cursor-pointer transition-colors"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
-        {/* THERMAL RECEIPT CONTAINER (PERSIS MENYERUPAI STRUK FISIK NGALAM FIX PRO) */}
-        <div 
-          id="thermalReceipt" 
-          ref={printAreaRef} 
-          className="bg-white p-3 border border-slate-200 rounded-xl font-mono text-[11px] leading-tight text-black shadow-inner max-w-[300px] mx-auto"
-        >
-          {/* HEADER STRUK */}
-          <div className="text-center pb-1">
-            <div className="font-bold text-[13px] tracking-widest uppercase">NOTA SERVIS</div>
-            <div className="font-extrabold text-[14.5px] tracking-wider mt-0.5">NGALAM FIX PRO</div>
-            <div className="text-[9.5px] text-black font-medium mt-0.5 whitespace-nowrap">
-              Telp. 08113185858 | WA 0811318
+        {/* Scrollable Container with stylized paper preview */}
+        <div className="flex-1 overflow-y-auto px-1 py-1 custom-scrollbar">
+          {/* THERMAL RECEIPT CONTAINER (PERSIS MENYERUPAI STRUK FISIK NGALAM FIX PRO) */}
+          <div 
+            id="thermalReceipt" 
+            ref={printAreaRef} 
+            className="bg-white p-5 rounded-2xl font-mono text-[11px] leading-relaxed text-black shadow-2xl max-w-[340px] mx-auto border border-slate-200"
+          >
+            {/* HEADER STRUK */}
+            <div className="text-center pb-2 border-b border-dashed border-gray-400">
+              <div className="font-extrabold text-[13px] tracking-widest uppercase">NOTA SERVIS</div>
+              <div className="font-black text-[15px] tracking-wider mt-0.5 text-slate-900">NGALAM FIX PRO</div>
+              <div className="text-[10px] text-gray-700 font-medium mt-1">
+                Telp. 08113185858 | WA 0811318
+              </div>
             </div>
-          </div>
 
-          <div className="my-1"></div>
+            <div className="my-2"></div>
 
           {/* TABEL DATA SERVIS MENGGUNAKAN TABLE UNTUK KONSISTENSI DI SEMUA PRINTER THERMAL */}
           <table className="w-full text-[11px] leading-[1.25]">
@@ -421,14 +433,15 @@ export default function ReceiptModal({
             </div>
           </div>
         </div>
+      </div>
 
-        {/* Action Buttons */}
-        <div className="space-y-2 pt-1 no-print">
+        {/* Action Buttons Sticky Footer */}
+        <div className="space-y-2 pt-2 border-t border-slate-700/80 no-print shrink-0">
           {!isPaid && onConfirmSettle ? (
             <button
               type="button"
               onClick={() => onConfirmSettle(receiptTx)}
-              className="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs flex items-center justify-center gap-2 cursor-pointer shadow-md shadow-emerald-600/20 transition-all"
+              className="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs flex items-center justify-center gap-2 cursor-pointer shadow-lg shadow-emerald-600/30 transition-all"
             >
               <CheckCircle className="w-4 h-4" />
               <span>Konfirmasi Lunas &amp; Cetak Struk</span>
@@ -438,14 +451,14 @@ export default function ReceiptModal({
           <div className="flex gap-2">
             <button
               onClick={triggerThermalPrint}
-              className="flex-1 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer shadow-sm transition-all"
+              className="flex-1 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs flex items-center justify-center gap-2 cursor-pointer shadow-lg shadow-amber-500/20 transition-all"
             >
-              <Printer className="w-4 h-4 text-amber-400" />
-              <span>Cetak Nota Servis (Thermal)</span>
+              <Printer className="w-4 h-4 text-slate-950" />
+              <span>Cetak Nota Thermal</span>
             </button>
             <button
               onClick={() => setReceiptTx(null)}
-              className="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs cursor-pointer"
+              className="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white font-bold text-xs cursor-pointer border border-slate-700 transition-colors"
             >
               Tutup
             </button>
