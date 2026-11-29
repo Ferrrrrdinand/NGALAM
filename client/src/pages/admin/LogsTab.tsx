@@ -469,6 +469,7 @@ export default function LogsTab({ activityLogs, currentUser, onRefresh }: LogsTa
   const isFerdinand = currentUser && (
     String(currentUser.username || '').toLowerCase() === 'ferdinand' ||
     currentUser.role === 'superadmin' ||
+    currentUser.category === 'IT Specialist' ||
     currentUser.category === 'Owner Root'
   );
 

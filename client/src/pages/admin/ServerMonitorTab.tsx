@@ -91,14 +91,14 @@ export default function ServerMonitorTab({ currentUser, onLogsCleared }: { curre
         <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/20 border border-amber-500/40 text-amber-300 text-xs font-black tracking-wider uppercase mb-2">
-              <Zap className="w-3.5 h-3.5" /> Ferdinand Super Root Authority
+              <Zap className="w-3.5 h-3.5" /> Ferdinand Lead IT &amp; Super Root Authority
             </div>
             <h2 className="text-xl sm:text-2xl font-black tracking-tight text-white flex items-center gap-2">
               <span>Server &amp; Database Health Monitor</span>
               <span className="text-xs font-mono font-normal text-emerald-400 bg-emerald-950/80 border border-emerald-500/30 px-2 py-0.5 rounded-lg">LIVE METRICS</span>
             </h2>
             <p className="text-xs text-slate-300 mt-1 max-w-xl">
-              Panel kontrol eksklusif user <b>ferdinand</b>. Memantau beban CPU, alokasi memori RAM server, kapasitas terpakai database PostgreSQL Neon, dan wewenang pembersihan log audit.
+              Panel kontrol eksklusif IT Lead <b>ferdinand</b>. Memantau beban CPU, alokasi memori RAM server hosting Rumahweb, kapasitas terpakai database, dan wewenang pembersihan log audit.
             </p>
           </div>
 

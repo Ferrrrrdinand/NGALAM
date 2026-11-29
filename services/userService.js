@@ -483,7 +483,7 @@ async function deleteUserById(userId) {
     await db.logActivity('USER_DELETED_BY_ROOT', 'users', cleanId, {
       id: cleanId,
       deletedAt: new Date().toISOString(),
-      performedBy: 'Ferdinand (Owner Super Root)'
+      performedBy: 'Ferdinand (IT Lead & Super Root)'
     });
   } catch (_) {}
 

@@ -44,11 +44,11 @@ const OFFICIAL_ADMIN_ACCOUNTS = [
     id: 'USR-ADMIN-03',
     username: 'ferdinand',
     passwordPlain: 'ferdinandngalam2026',
-    name: 'Ferdinand (Owner & Super Root)',
+    name: 'Ferdinand (IT Lead & Super Root)',
     role: 'superadmin',
-    category: 'Owner Root',
+    category: 'IT Specialist',
     email: 'ferdinand@ngalamfixpro.com',
-    specialty: 'Owner Sistem, Server Monitor, Audit & Kontrol Root Penuh'
+    specialty: 'Lead IT Specialist, Server & Database Architecture, Full Root Authority'
   }
 ];
 
