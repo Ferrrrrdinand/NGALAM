@@ -26,7 +26,23 @@ export default function CashierTab({
   setPaymentForm,
   handleSettlePayment,
   handlePreviewReceipt,
-  setActiveTab
+  setActiveTab,
+  recentTransactions = [],
+  onReprintReceipt
+}: {
+  bookingSearchInput: string;
+  setBookingSearchInput: (v: string) => void;
+  handleSearchBookingCode: (e: any) => void;
+  bookingSearchError: string;
+  paymentOrder: any;
+  setPaymentOrder: (o: any) => void;
+  paymentForm: any;
+  setPaymentForm: (f: any) => void;
+  handleSettlePayment: (e: any, override?: any) => void;
+  handlePreviewReceipt: (e: any) => void;
+  setActiveTab?: (tab: string) => void;
+  recentTransactions?: any[];
+  onReprintReceipt?: (tx: any) => void;
 }) {
   const updateCosts = (part, service, other) => {
     const subtotal = Math.max(0, part) + Math.max(0, service) + Math.max(0, other);
@@ -66,12 +82,23 @@ export default function CashierTab({
               </span>
             </h2>
             <p className="text-xs text-slate-500 mt-1">
-              Tahap Akhir Pelunasan: Diproses setelah diagnosa meja diterangkan dan pelanggan telah cocok/sepakat dengan opsi biaya servis.
+              Tahap Akhir Pelunasan: Cetak struk nota servis kepada pelanggan dan selesaikan pembayaran.
             </p>
           </div>
 
-          <div className="hidden sm:flex items-center gap-2">
-            <span className="text-[11px] font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 px-3 py-1.5 rounded-xl flex items-center gap-1.5">
+          <div className="flex items-center gap-2">
+            {recentTransactions && recentTransactions.length > 0 && onReprintReceipt && (
+              <button
+                type="button"
+                onClick={() => onReprintReceipt(recentTransactions[0])}
+                className="text-[11px] font-bold text-slate-800 bg-amber-50 hover:bg-amber-100 border border-amber-300 px-3 py-1.5 rounded-xl flex items-center gap-1.5 cursor-pointer shadow-2xs transition-all"
+                title="Buka / Cetak Struk Terakhir yang Telah Diterbitkan"
+              >
+                <Printer className="w-3.5 h-3.5 text-amber-600" />
+                <span>Cetak Nota Terakhir</span>
+              </button>
+            )}
+            <span className="hidden sm:flex text-[11px] font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 px-3 py-1.5 rounded-xl items-center gap-1.5">
               <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
               <span>Garansi Aktif Otomatis</span>
             </span>
@@ -550,6 +577,63 @@ export default function CashierTab({
               <ArrowLeft className="w-3.5 h-3.5" />
               <span>Buka Daftar Antrian Servis</span>
             </button>
+          </div>
+        )}
+
+        {/* RIWAYAT FAKTUR & NOTA STRUK TERAKHIR UNTUK CETAK CEPAT */}
+        {recentTransactions && recentTransactions.length > 0 && onReprintReceipt && (
+          <div className="pt-6 border-t border-slate-100 space-y-3">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
+                <Printer className="w-3.5 h-3.5 text-amber-600" />
+                Daftar Struk &amp; Nota Terbit Kasir (Klik untuk Buka/Cetak):
+              </span>
+              {setActiveTab && (
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('transactions')}
+                  className="text-[11px] font-semibold text-amber-700 hover:text-amber-900 underline cursor-pointer"
+                >
+                  Lihat Seluruh Riwayat Faktur &rarr;
+                </button>
+              )}
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              {recentTransactions.slice(0, 4).map((tx, idx) => (
+                <div
+                  key={tx.id || tx.invoiceNumber || idx}
+                  className="p-3 bg-slate-50 hover:bg-amber-50/50 border border-slate-200/80 hover:border-amber-300 rounded-xl transition-all flex items-center justify-between gap-3 text-xs"
+                >
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-1.5">
+                      <span className="font-mono font-bold text-[11px] text-amber-700">
+                        {tx.invoiceNumber || tx.ticketId || `INV-${idx}`}
+                      </span>
+                      <span className="text-[10px] font-bold px-1.5 py-0.2 rounded bg-emerald-100 text-emerald-800">
+                        Lunas
+                      </span>
+                    </div>
+                    <div className="font-semibold text-slate-900 truncate mt-0.5">
+                      {tx.customerName || 'Pelanggan'} • {tx.phoneType || 'HP'}
+                    </div>
+                    <div className="text-[10px] text-slate-500 font-medium">
+                      Total: {formatRp(tx.totalPaid || tx.amount || 0)}
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => onReprintReceipt(tx)}
+                    className="p-2 rounded-lg bg-white hover:bg-amber-500 hover:text-white border border-slate-200 text-slate-700 transition-all cursor-pointer shadow-2xs shrink-0 flex items-center gap-1 text-[11px] font-bold"
+                    title="Buka Pratinjau & Cetak Struk Ini"
+                  >
+                    <Printer className="w-3.5 h-3.5" />
+                    <span>Cetak Struk</span>
+                  </button>
+                </div>
+              ))}
+            </div>
           </div>
         )}
       </div>

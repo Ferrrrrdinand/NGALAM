@@ -883,6 +883,8 @@ export default function AdminDashboard() {
               handleSettlePayment={handleSettlePayment}
               handlePreviewReceipt={handlePreviewReceipt}
               setActiveTab={setActiveTab}
+              recentTransactions={transactions}
+              onReprintReceipt={(tx) => setReceiptTx(tx)}
             />
           )}
 
