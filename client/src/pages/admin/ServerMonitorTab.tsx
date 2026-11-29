@@ -150,7 +150,7 @@ export default function ServerMonitorTab({ currentUser, onLogsCleared }: { curre
           </div>
           <div className="flex items-baseline gap-2">
             <span className="text-3xl font-black text-slate-900">{db.usagePercent || 0}%</span>
-            <span className="text-xs text-slate-500 font-semibold">dari {db.allocatedPretty || '5 GB'}</span>
+            <span className="text-xs text-slate-500 font-semibold">dari {db.allocatedPretty || '2 GB'}</span>
           </div>
           {/* Progress Bar */}
           <div className="w-full bg-slate-100 rounded-full h-2.5 my-3 overflow-hidden">
