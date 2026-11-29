@@ -452,44 +452,70 @@ router.get('/admin/system-status', async (req, res) => {
     // 3. Process / Node.js Memory
     const processMem = process.memoryUsage();
 
-    // 4. Database Metrics (PostgreSQL Neon / Local)
+    // 4. Database Metrics (MySQL cPanel / PostgreSQL Neon / Local)
+    const dialect = typeof db.sequelize?.getDialect === 'function' ? db.sequelize.getDialect() : 'postgres';
+    const dbName = db.sequelize?.config?.database || 'ngad2562_ngalamfixpro';
     let dbMetrics = {
-      connected: false,
-      databaseName: 'postgres',
+      connected: !!db.sequelize,
+      databaseName: dbName,
+      dialect: dialect,
       usedBytes: 0,
       usedPretty: '0 MB',
-      allocatedBytes: 512 * 1024 * 1024, // Standard tier baseline 512MB
+      allocatedBytes: 512 * 1024 * 1024, // Baseline 512MB
       allocatedPretty: '512 MB',
       usagePercent: 0,
-      activeConnections: 0,
+      activeConnections: 1,
       tableCounts: {}
     };
 
     if (db.sequelize) {
       try {
-        const [sizeResult] = await db.sequelize.query(`
-          SELECT pg_database_size(current_database()) AS db_bytes;
-        `);
-        if (sizeResult && sizeResult.length > 0) {
-          const bytes = Number(sizeResult[0].db_bytes) || 0;
-          dbMetrics.connected = true;
-          dbMetrics.databaseName = db.sequelize.config.database || 'postgres';
-          dbMetrics.usedBytes = bytes;
-          dbMetrics.usedPretty = (bytes / (1024 * 1024)).toFixed(2) + ' MB';
-          
-          // Kuota Neon free tier / standar: 512MB (atau 3GB)
-          const quotaBytes = 512 * 1024 * 1024;
-          dbMetrics.allocatedBytes = quotaBytes;
-          dbMetrics.allocatedPretty = '512 MB';
-          dbMetrics.usagePercent = Math.min(100, Number(((bytes / quotaBytes) * 100).toFixed(2)));
+        let bytes = 0;
+        if (dialect === 'postgres') {
+          const [sizeResult] = await db.sequelize.query(`
+            SELECT pg_database_size(current_database()) AS db_bytes;
+          `).catch(() => [[]]);
+          if (sizeResult && sizeResult.length > 0) {
+            bytes = Number(sizeResult[0].db_bytes) || 0;
+          }
+        } else {
+          // MySQL dialect query for database storage size
+          const [sizeResult] = await db.sequelize.query(`
+            SELECT SUM(data_length + index_length) AS db_bytes 
+            FROM information_schema.TABLES 
+            WHERE table_schema = '${dbName}';
+          `).catch(() => [[]]);
+          if (sizeResult && sizeResult.length > 0) {
+            bytes = Number(sizeResult[0].db_bytes) || 0;
+          }
         }
 
+        dbMetrics.connected = true;
+        dbMetrics.usedBytes = bytes;
+        dbMetrics.usedPretty = (bytes / (1024 * 1024)).toFixed(2) + ' MB';
+
+        // Kuota database: 512 MB
+        const quotaBytes = 512 * 1024 * 1024;
+        dbMetrics.allocatedBytes = quotaBytes;
+        dbMetrics.allocatedPretty = '512 MB';
+        dbMetrics.usagePercent = Math.min(100, Number(((bytes / quotaBytes) * 100).toFixed(2)));
+
         // Active connection count
-        const [connResult] = await db.sequelize.query(`
-          SELECT count(*) as total_conns FROM pg_stat_activity WHERE datname = current_database();
-        `).catch(() => [[]]);
-        if (connResult && connResult.length > 0) {
-          dbMetrics.activeConnections = Number(connResult[0].total_conns) || 1;
+        if (dialect === 'postgres') {
+          const [connResult] = await db.sequelize.query(`
+            SELECT count(*) as total_conns FROM pg_stat_activity WHERE datname = current_database();
+          `).catch(() => [[]]);
+          if (connResult && connResult.length > 0) {
+            dbMetrics.activeConnections = Number(connResult[0].total_conns) || 1;
+          }
+        } else {
+          // MySQL connection count
+          const [connResult] = await db.sequelize.query(`
+            SHOW STATUS WHERE Variable_name = 'Threads_connected';
+          `).catch(() => [[]]);
+          if (connResult && connResult.length > 0) {
+            dbMetrics.activeConnections = Number(connResult[0].Value || connResult[0].value) || 1;
+          }
         }
 
         // Row counts per table
