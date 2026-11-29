@@ -4,7 +4,9 @@ import confetti from 'canvas-confetti';
 import { 
   Check, Zap, ShieldCheck, Lock, UserCheck, Sparkles, 
   Bike, AlertCircle, Smartphone, Battery, Gem, Camera, 
-  PowerOff, CheckCircle2, ChevronDown, Search, Copy
+  PowerOff, CheckCircle2, ChevronDown, Search, Copy,
+  Wifi, Volume2, Mic, Flame, Droplets, RotateCcw,
+  Sliders, ShieldAlert, Fingerprint
 } from 'lucide-react';
 import { fetchApi, formatRp } from '../utils/api';
 import { useAuth } from '../context/AuthContext';
@@ -273,11 +275,13 @@ export default function PesanServis() {
     } catch (_) {}
   };
 
-  const toggleProblem = (id) => {
+  const toggleProblem = (id: string, labelText?: string) => {
+    const textToStore = labelText || id;
     setSelectedProblems((prev) => {
       const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
+      if (next.has(textToStore)) next.delete(textToStore);
+      else if (next.has(id)) next.delete(id);
+      else next.add(textToStore);
       return next;
     });
   };
@@ -729,35 +733,69 @@ export default function PesanServis() {
                 </span>
               </label>
 
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', marginBottom: '12px' }}>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', marginBottom: '14px' }}>
                 {[
-                  { id: 'lcd', label: 'Ganti Layar / LCD', icon: <Smartphone className="w-3.5 h-3.5 inline mr-1 text-sky-500" /> },
-                  { id: 'baterai', label: 'Baterai Drop', icon: <Battery className="w-3.5 h-3.5 inline mr-1 text-emerald-500" /> },
-                  { id: 'kaca', label: 'Kaca Retak OCA', icon: <Gem className="w-3.5 h-3.5 inline mr-1 text-purple-500" /> },
-                  { id: 'charging', label: 'Tidak Bisa Cas', icon: <Zap className="w-3.5 h-3.5 inline mr-1 text-amber-500" /> },
-                  { id: 'kamera', label: 'Kamera Blur / Getar', icon: <Camera className="w-3.5 h-3.5 inline mr-1 text-rose-500" /> },
-                  { id: 'matot', label: 'Mati Total', icon: <PowerOff className="w-3.5 h-3.5 inline mr-1 text-red-500" /> }
-                ].map((item) => (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => toggleProblem(item.id)}
-                    className="flex items-center"
-                    style={{
-                      padding: '6px 12px',
-                      borderRadius: '20px',
-                      border: selectedProblems.has(item.id) ? '2px solid #b45309' : '1px solid #cbd5e1',
-                      background: selectedProblems.has(item.id) ? '#fffdf5' : '#ffffff',
-                      color: '#000000',
-                      fontWeight: 700,
-                      fontSize: '0.78rem',
-                      cursor: 'pointer'
-                    }}
-                  >
-                    {item.icon}
-                    <span>{item.label}</span>
-                  </button>
-                ))}
+                  // Layar & Tampilan
+                  { id: 'Ganti Layar / LCD', label: 'Ganti Layar / LCD', icon: <Smartphone className="w-3.5 h-3.5 inline mr-1 text-sky-500" /> },
+                  { id: 'Layar Bergaris / Berkedip', label: 'Layar Bergaris / Berkedip', icon: <Smartphone className="w-3.5 h-3.5 inline mr-1 text-sky-600" /> },
+                  { id: 'Kaca Retak OCA (Glass Only)', label: 'Kaca Retak OCA (Glass Only)', icon: <Gem className="w-3.5 h-3.5 inline mr-1 text-purple-500" /> },
+                  { id: 'Touchscreen Macet / Ghost Touch', label: 'Touchscreen Macet / Ghost Touch', icon: <Fingerprint className="w-3.5 h-3.5 inline mr-1 text-indigo-500" /> },
+                  { id: 'Layar Gelap (Mesin Hidup)', label: 'Layar Gelap (Mesin Hidup)', icon: <Smartphone className="w-3.5 h-3.5 inline mr-1 text-slate-700" /> },
+                  
+                  // Baterai & Pengisian Daya
+                  { id: 'Baterai Drop / Boros', label: 'Baterai Drop / Boros', icon: <Battery className="w-3.5 h-3.5 inline mr-1 text-emerald-500" /> },
+                  { id: 'Baterai Kembung / Bunting', label: 'Baterai Kembung / Bunting', icon: <AlertCircle className="w-3.5 h-3.5 inline mr-1 text-emerald-600" /> },
+                  { id: 'Tidak Bisa Cas / Port Rusak', label: 'Tidak Bisa Cas / Port Rusak', icon: <Zap className="w-3.5 h-3.5 inline mr-1 text-amber-500" /> },
+                  { id: 'Cepat Panas (Overheat)', label: 'Cepat Panas (Overheat)', icon: <Flame className="w-3.5 h-3.5 inline mr-1 text-orange-500" /> },
+                  
+                  // Kamera
+                  { id: 'Kamera Belakang Blur / Getar', label: 'Kamera Belakang Blur / Getar', icon: <Camera className="w-3.5 h-3.5 inline mr-1 text-rose-500" /> },
+                  { id: 'Kamera Depan Mati / Hitam', label: 'Kamera Depan Mati / Hitam', icon: <Camera className="w-3.5 h-3.5 inline mr-1 text-pink-500" /> },
+                  { id: 'Kaca Lensa Kamera Pecah', label: 'Kaca Lensa Kamera Pecah', icon: <Gem className="w-3.5 h-3.5 inline mr-1 text-rose-400" /> },
+                  
+                  // Audio & Komunikasi
+                  { id: 'Speaker Musik Kresek / Mati', label: 'Speaker Musik Kresek / Mati', icon: <Volume2 className="w-3.5 h-3.5 inline mr-1 text-blue-500" /> },
+                  { id: 'Speaker Telepon (Earpiece) Pelan', label: 'Speaker Telepon Pelan', icon: <Volume2 className="w-3.5 h-3.5 inline mr-1 text-cyan-500" /> },
+                  { id: 'Mic Bicara / Telepon Rusak', label: 'Mic Rusak (Lawan Tak Dengar)', icon: <Mic className="w-3.5 h-3.5 inline mr-1 text-teal-500" /> },
+                  
+                  // Jaringan & Konektivitas
+                  { id: 'Sinyal Hilang / No Service / Darurat', label: 'Sinyal Hilang / No Service', icon: <Wifi className="w-3.5 h-3.5 inline mr-1 text-violet-500" /> },
+                  { id: 'WiFi / Bluetooth Mati / Lemah', label: 'WiFi / Bluetooth Lemah', icon: <Wifi className="w-3.5 h-3.5 inline mr-1 text-blue-400" /> },
+                  
+                  // Tombol Fisik & Sensor
+                  { id: 'Tombol Power / Volume Keras / Macet', label: 'Tombol Power/Volume Macet', icon: <Sliders className="w-3.5 h-3.5 inline mr-1 text-amber-600" /> },
+                  { id: 'Face ID / Fingerprint Error', label: 'Face ID / Sidik Jari Error', icon: <Fingerprint className="w-3.5 h-3.5 inline mr-1 text-emerald-700" /> },
+                  
+                  // Mesin, Sistem & Masuk Air
+                  { id: 'Mati Total (Matot)', label: 'Mati Total (Matot)', icon: <PowerOff className="w-3.5 h-3.5 inline mr-1 text-red-500" /> },
+                  { id: 'Kena Air / Masuk Cairan', label: 'Kena Air / Masuk Cairan', icon: <Droplets className="w-3.5 h-3.5 inline mr-1 text-cyan-600" /> },
+                  { id: 'Bootloop / Mentok Logo Apple/Android', label: 'Bootloop / Mentok Logo', icon: <RotateCcw className="w-3.5 h-3.5 inline mr-1 text-amber-700" /> },
+                  { id: 'Konslet / Short Jalur Mesin', label: 'Konslet / IC Mesin', icon: <ShieldAlert className="w-3.5 h-3.5 inline mr-1 text-red-600" /> }
+                ].map((item) => {
+                  const isSelected = selectedProblems.has(item.id) || selectedProblems.has(item.label);
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => toggleProblem(item.id, item.label)}
+                      className="flex items-center transition-all duration-150"
+                      style={{
+                        padding: '6px 12px',
+                        borderRadius: '20px',
+                        border: isSelected ? '2px solid #b45309' : '1px solid #cbd5e1',
+                        background: isSelected ? '#fffdf5' : '#ffffff',
+                        color: isSelected ? '#92400e' : '#1e293b',
+                        boxShadow: isSelected ? '0 1px 4px rgba(180, 83, 9, 0.15)' : 'none',
+                        fontWeight: 700,
+                        fontSize: '0.78rem',
+                        cursor: 'pointer'
+                      }}
+                    >
+                      {item.icon}
+                      <span>{item.label}</span>
+                    </button>
+                  );
+                })}
               </div>
 
               <textarea
