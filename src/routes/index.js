@@ -455,14 +455,15 @@ router.get('/admin/system-status', async (req, res) => {
     // 4. Database Metrics (MySQL cPanel / PostgreSQL Neon / Local)
     const dialect = typeof db.sequelize?.getDialect === 'function' ? db.sequelize.getDialect() : 'postgres';
     const dbName = db.sequelize?.config?.database || 'ngad2562_ngalamfixpro';
+    const quotaBytes = 5 * 1024 * 1024 * 1024; // Kuota Alokasi Database 5 GB
     let dbMetrics = {
       connected: !!db.sequelize,
       databaseName: dbName,
       dialect: dialect,
       usedBytes: 0,
       usedPretty: '0 MB',
-      allocatedBytes: 512 * 1024 * 1024, // Baseline 512MB
-      allocatedPretty: '512 MB',
+      allocatedBytes: quotaBytes,
+      allocatedPretty: '5 GB',
       usagePercent: 0,
       activeConnections: 1,
       tableCounts: {}
@@ -494,10 +495,9 @@ router.get('/admin/system-status', async (req, res) => {
         dbMetrics.usedBytes = bytes;
         dbMetrics.usedPretty = (bytes / (1024 * 1024)).toFixed(2) + ' MB';
 
-        // Kuota database: 512 MB
-        const quotaBytes = 512 * 1024 * 1024;
+        // Kuota database: 5 GB
         dbMetrics.allocatedBytes = quotaBytes;
-        dbMetrics.allocatedPretty = '512 MB';
+        dbMetrics.allocatedPretty = '5 GB';
         dbMetrics.usagePercent = Math.min(100, Number(((bytes / quotaBytes) * 100).toFixed(2)));
 
         // Active connection count
