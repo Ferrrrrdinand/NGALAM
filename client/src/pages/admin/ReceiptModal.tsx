@@ -19,13 +19,15 @@ export default function ReceiptModal({
 }: ReceiptModalProps) {
   const [qrCodeUrl, setQrCodeUrl] = useState<string>('');
 
+  // Pastikan mengambil kode tiket asli tiket servis (misal: NGF-20261124-2331) atau nomor invoice
   const ticketId = receiptTx 
-    ? String(receiptTx.ticketId || receiptTx.orderId || receiptTx.invoiceNumber || receiptTx.invoiceNo || 'NGF-SERVIS')
+    ? String(receiptTx.ticketId || receiptTx.orderId || receiptTx.id || receiptTx.invoiceNumber || receiptTx.invoiceNo || 'NGF-SERVIS')
     : '';
 
+  // URL Lacak Online langsung mengisi input & otomatis mencari tiket
   const qrTarget = typeof window !== 'undefined'
     ? `${window.location.origin}/lacak?id=${encodeURIComponent(ticketId)}`
-    : `https://ngalamfixpro.com/lacak?id=${ticketId}`;
+    : `https://ngalamfixpro.com/lacak?id=${encodeURIComponent(ticketId)}`;
 
   useEffect(() => {
     if (!receiptTx) return;

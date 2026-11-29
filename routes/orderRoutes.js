@@ -34,6 +34,7 @@ router.get('/:id', async (req, res) => {
     const cleanDigits = id.replace(/\D/g, '');
     const found = orders.find(
       (o) => (o.id && o.id.toUpperCase() === query) ||
+        (cleanDigits && cleanDigits.length >= 4 && o.id && o.id.replace(/\D/g, '').endsWith(cleanDigits)) ||
         (o.whatsapp && o.whatsapp.includes(query)) ||
         (cleanDigits && cleanDigits.length >= 6 && (o.whatsapp || o.customerWa || o.phone || o.customerPhone || '').replace(/\D/g, '').includes(cleanDigits)) ||
         (o.email && o.email.toUpperCase() === query)
