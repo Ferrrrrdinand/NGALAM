@@ -211,7 +211,43 @@ export default function AdminLogin() {
 
           <form onSubmit={handleLogin} noValidate>
               <div className="auth-input-wrapper">
-                <label htmlFor="adminIdentifier">Username Admin *</label>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
+                  <label htmlFor="adminIdentifier" style={{ margin: 0 }}>Username Admin / Super Root *</label>
+                  <div style={{ display: 'flex', gap: '6px' }}>
+                    <button
+                      type="button"
+                      onClick={() => setIdentifier('admin')}
+                      style={{
+                        fontSize: '0.75rem',
+                        fontWeight: 700,
+                        padding: '2px 8px',
+                        borderRadius: '6px',
+                        border: '1px solid #e2e8f0',
+                        background: identifier === 'admin' ? '#0f172a' : '#f8fafc',
+                        color: identifier === 'admin' ? '#ffffff' : '#64748b',
+                        cursor: 'pointer'
+                      }}
+                    >
+                      admin
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setIdentifier('ferdinand')}
+                      style={{
+                        fontSize: '0.75rem',
+                        fontWeight: 700,
+                        padding: '2px 8px',
+                        borderRadius: '6px',
+                        border: '1px solid #d4af37',
+                        background: identifier === 'ferdinand' ? '#d4af37' : '#fffdf5',
+                        color: identifier === 'ferdinand' ? '#000000' : '#b45309',
+                        cursor: 'pointer'
+                      }}
+                    >
+                      ferdinand (Root)
+                    </button>
+                  </div>
+                </div>
                 <div className="auth-input-inner">
                   <span className="auth-input-icon">
                     <User className="w-4 h-4" />
@@ -220,12 +256,11 @@ export default function AdminLogin() {
                     type="text"
                     id="adminIdentifier"
                     className="auth-input-control"
-                    placeholder="admin"
+                    placeholder="Ketik username (admin / ferdinand)"
                     required
                     value={identifier}
                     onChange={(e) => setIdentifier(e.target.value)}
                     autoComplete="username"
-                    readOnly
                   />
                 </div>
               </div>
