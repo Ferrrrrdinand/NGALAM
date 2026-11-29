@@ -671,6 +671,14 @@ export default function AdminDashboard() {
             <LogOut className="w-4 h-4" />
             <span>Keluar Akun</span>
           </button>
+
+          {/* Fernova Engineering Watermark */}
+          <div className="mt-3.5 pt-3 border-t border-slate-800/60 text-center">
+            <div className="text-[10px] tracking-wider text-slate-500 uppercase font-medium flex items-center justify-center gap-1.5">
+              <span>Platform by</span>
+              <strong className="text-amber-400 font-black tracking-widest">FERNOVA</strong>
+            </div>
+          </div>
         </div>
       </aside>
 

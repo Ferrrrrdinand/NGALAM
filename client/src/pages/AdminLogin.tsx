@@ -281,6 +281,9 @@ export default function AdminLogin() {
                 <span>Lacak Servis Pelanggan</span>
               </Link>
             </div>
+            <div style={{ marginTop: '12px', fontSize: '0.72rem', color: '#64748b', letterSpacing: '0.04em' }}>
+              Crafted &amp; Engineered by <strong style={{ color: '#b45309', fontWeight: 800 }}>FERNOVA</strong>
+            </div>
           </div>
 
         </div>

@@ -416,6 +416,9 @@ export default function ReceiptModal({
               Terima kasih atas kepercayaan Anda telah melakukan servis di<br />
               <strong className="tracking-wide text-[10px]">NGALAM FIX PRO</strong>
             </div>
+            <div className="pt-1 text-[7.5px] text-gray-500 font-sans tracking-wider uppercase">
+              Powered by Fernova System
+            </div>
           </div>
         </div>
 

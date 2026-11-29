@@ -98,8 +98,12 @@ export default function Footer() {
         </div>
       </div>
       <div className="foot-bottom">
-        <div className="wrap">
+        <div className="wrap" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '6px' }}>
           <p>© 2026 Ngalam Fix Pro. Hak Cipta Dilindungi. Solusi Cepat, Transparan, Bergaransi.</p>
+          <div style={{ fontSize: '0.74rem', color: '#94a3b8', display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
+            <span>Architected &amp; Engineered by</span>
+            <strong style={{ color: '#fbbf24', letterSpacing: '0.05em' }}>FERNOVA</strong>
+          </div>
         </div>
       </div>
     </footer>
