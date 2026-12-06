@@ -307,6 +307,16 @@ async function registerNewCustomer({ name, whatsapp, email = '', district = 'Klo
   const passwordHash = hashPassword(rawPass);
   const myRefCode = generateCustomerReferralCode({ name: name.trim(), whatsapp: cleanWa });
 
+  // Cek apakah calon pelanggan (prospect) sudah pernah mengisi nama/WA/referral sebelumnya
+  let inheritedRefMitra = (referredByMitra || '').trim().toUpperCase();
+  try {
+    const unregisteredUserService = require('./unregisteredUserService');
+    const existingProspect = await unregisteredUserService.findUnregisteredByPhone(cleanWa);
+    if (existingProspect && existingProspect.referredByMitra && !inheritedRefMitra) {
+      inheritedRefMitra = String(existingProspect.referredByMitra).trim().toUpperCase();
+    }
+  } catch (_) {}
+
   const newCust = {
     id: newId,
     name: name.trim(),
@@ -318,7 +328,7 @@ async function registerNewCustomer({ name, whatsapp, email = '', district = 'Klo
     plainPassword: rawPass,
     status: 'Aktif',
     googleId: googleId || '',
-    referredByMitra: (referredByMitra || '').trim().toUpperCase(),
+    referredByMitra: inheritedRefMitra,
     referralCode: myRefCode,
     commissionRate: 5,
     balance: 0,
@@ -339,6 +349,18 @@ async function registerNewCustomer({ name, whatsapp, email = '', district = 'Klo
   } catch (pgErr) {
     console.warn('[CustomerService] PostgreSQL insert customer warning:', pgErr.message);
   }
+
+  // Sinkronkan & update data calon pelanggan (jika nomor WA sudah terdaftar di Log Calon Pelanggan)
+  try {
+    const unregisteredUserService = require('./unregisteredUserService');
+    await unregisteredUserService.syncProspectWithMember({
+      phone: cleanWa,
+      name: newCust.name,
+      email: newCust.email,
+      customerId: newCust.id,
+      referredByMitra: newCust.referredByMitra
+    });
+  } catch (_) {}
 
   // Catat aktivitas registrasi pelanggan
   try {

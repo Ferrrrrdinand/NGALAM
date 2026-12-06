@@ -21,7 +21,8 @@ function normalizePhone(val) {
 }
 
 /**
- * Simpan data calon pelanggan dari Landing Modal (atau modal awal website) ke Database
+ * Simpan data calon pelanggan dari Landing Modal (atau modal awal website) ke Database.
+ * Jika nomor WA sudah ada di calon pelanggan, langsung update record yang sama (tidak dipisah/duplikat).
  */
 async function createUnregisteredUser({ name, phone, email = '', referredByMitra = '', registeredVia = 'Landing Modal' }) {
   const cleanName = (name || '').trim();
@@ -31,6 +32,53 @@ async function createUnregisteredUser({ name, phone, email = '', referredByMitra
   
   if (!cleanName || !cleanPhone) {
     throw new Error('Nama dan nomor WhatsApp wajib diisi');
+  }
+
+  // Cek apakah nomor WA sudah terdaftar sebagai Member aktif
+  let existingMember = null;
+  try {
+    const customerService = require('./customerService');
+    existingMember = customerService.findCustomerByPhone(cleanPhone);
+  } catch (_) {}
+
+  // Cek apakah calon pelanggan dengan nomor WA yang sama sudah ada -> update langsung, jangan duplikat!
+  if (UnregisteredUser) {
+    try {
+      const existingProspect = await UnregisteredUser.findOne({
+        where: { phone: cleanPhone }
+      });
+      if (existingProspect) {
+        existingProspect.name = cleanName || existingProspect.name;
+        if (cleanEmail) existingProspect.email = cleanEmail;
+        if (cleanRefMitra && !existingProspect.referredByMitra) {
+          existingProspect.referredByMitra = cleanRefMitra;
+        }
+        if (existingMember && !existingProspect.claimed) {
+          existingProspect.claimed = true;
+          existingProspect.claimedAt = new Date();
+        }
+        existingProspect.rawData = {
+          ...(existingProspect.rawData || {}),
+          name: existingProspect.name,
+          phone: cleanPhone,
+          referredByMitra: existingProspect.referredByMitra || null,
+          updatedAt: new Date().toISOString(),
+          ...(existingMember ? { memberId: existingMember.id, memberStatus: 'Member Terdaftar' } : {})
+        };
+        await existingProspect.save();
+        return {
+          id: existingProspect.id,
+          name: existingProspect.name,
+          phone: existingProspect.phone,
+          referralCode: existingProspect.referralCode,
+          referredByMitra: existingProspect.referredByMitra || null,
+          claimed: Boolean(existingProspect.claimed),
+          createdAt: existingProspect.created_at || new Date().toISOString()
+        };
+      }
+    } catch (findErr) {
+      console.warn('[UnregisteredUser] Check existing prospect warning:', findErr.message);
+    }
   }
   
   const now = new Date();
@@ -43,7 +91,8 @@ async function createUnregisteredUser({ name, phone, email = '', referredByMitra
     userAgent: 'web',
     name: cleanName,
     phone: cleanPhone,
-    referredByMitra: cleanRefMitra || null
+    referredByMitra: cleanRefMitra || null,
+    ...(existingMember ? { memberId: existingMember.id, memberStatus: 'Member Terdaftar' } : {})
   };
 
   let savedRecord = null;
@@ -64,7 +113,8 @@ async function createUnregisteredUser({ name, phone, email = '', referredByMitra
         referralCode,
         referredByMitra: cleanRefMitra || null,
         registeredVia,
-        claimed: false,
+        claimed: Boolean(existingMember),
+        claimedAt: existingMember ? now : null,
         rawData
       });
     } catch (seqErr) {
@@ -131,40 +181,152 @@ async function createUnregisteredUser({ name, phone, email = '', referredByMitra
 }
 
 /**
+ * Sinkronkan / perbarui data calon pelanggan saat nomor WA yang sama mendaftar jadi Member
+ */
+async function syncProspectWithMember({ phone, name = '', email = '', customerId = '', referredByMitra = '' }) {
+  const cleanPhone = normalizePhone(phone);
+  if (!cleanPhone) return null;
+
+  const cleanName = (name || '').trim();
+  const cleanEmail = (email || '').trim().toLowerCase();
+  const cleanRef = (referredByMitra || '').trim().toUpperCase();
+
+  if (UnregisteredUser) {
+    try {
+      const prospects = await UnregisteredUser.findAll({
+        where: { phone: cleanPhone }
+      });
+      if (prospects && prospects.length > 0) {
+        for (const p of prospects) {
+          if (cleanName) p.name = cleanName;
+          if (cleanEmail) p.email = cleanEmail;
+          if (cleanRef && !p.referredByMitra) {
+            p.referredByMitra = cleanRef;
+          }
+          p.claimed = true;
+          if (!p.claimedAt) p.claimedAt = new Date();
+          p.rawData = {
+            ...(typeof p.rawData === 'object' && p.rawData ? p.rawData : {}),
+            name: p.name,
+            phone: cleanPhone,
+            email: p.email || null,
+            memberId: customerId || (p.rawData && p.rawData.memberId) || null,
+            memberStatus: 'Sudah Jadi Member',
+            syncedAt: new Date().toISOString()
+          };
+          await p.save();
+        }
+        return prospects[0].toJSON ? prospects[0].toJSON() : prospects[0];
+      }
+    } catch (seqErr) {
+      console.warn('[UnregisteredUser] syncProspectWithMember Sequelize warning:', seqErr.message);
+    }
+  }
+
+  try {
+    const res = await db.query(
+      `UPDATE unregistered_users
+       SET claimed = true,
+           claimed_at = COALESCE(claimed_at, NOW()),
+           name = COALESCE(NULLIF($2, ''), name),
+           email = COALESCE(NULLIF($3, ''), email),
+           referred_by_mitra = COALESCE(NULLIF(referred_by_mitra, ''), NULLIF($4, ''))
+       WHERE phone = $1
+       RETURNING *`,
+      [cleanPhone, cleanName, cleanEmail, cleanRef]
+    );
+    return (res && res.rows && res.rows[0]) || null;
+  } catch (_) {
+    return null;
+  }
+}
+
+/**
  * Ambil seluruh log calon pelanggan dari database untuk panel admin
+ * Otomatis menyinkronkan status jika nomor WA sudah terdaftar sebagai Member.
  */
 async function getAllProspects() {
-  try {
-    await db.ensureDbReady();
-    const res = await db.query(`
-      SELECT 
-        id, 
-        name, 
-        phone, 
-        email, 
-        referral_code AS "referralCode", 
-        referred_by_mitra AS "referredByMitra", 
-        registered_via AS "registeredVia", 
-        claimed, 
-        claimed_at AS "claimedAt", 
-        raw_data AS "rawData", 
-        created_at AS "createdAt"
-      FROM unregistered_users
-      ORDER BY created_at DESC
-    `);
-
-    return res.rows || [];
-  } catch (err) {
-    console.error('[UnregisteredUser] getAllProspects error:', err.message);
-    // Coba fallback via Sequelize
-    if (UnregisteredUser) {
-      try {
-        const users = await UnregisteredUser.findAll({ order: [['created_at', 'DESC']] });
-        return users.map(u => u.toJSON ? u.toJSON() : u);
-      } catch (_) {}
+  let rows = [];
+  if (UnregisteredUser) {
+    try {
+      const users = await UnregisteredUser.findAll({ order: [['created_at', 'DESC']] });
+      rows = users.map(u => {
+        const j = u.toJSON ? u.toJSON() : u;
+        return {
+          ...j,
+          createdAt: j.createdAt || j.created_at
+        };
+      });
+    } catch (seqErr) {
+      console.warn('[UnregisteredUser] Sequelize getAllProspects warning:', seqErr.message);
     }
-    return [];
   }
+
+  if (rows.length === 0) {
+    try {
+      await db.ensureDbReady();
+      const res = await db.query(`
+        SELECT 
+          id, 
+          name, 
+          phone, 
+          email, 
+          referral_code AS "referralCode", 
+          referred_by_mitra AS "referredByMitra", 
+          registered_via AS "registeredVia", 
+          claimed, 
+          claimed_at AS "claimedAt", 
+          raw_data AS "rawData", 
+          created_at AS "createdAt"
+        FROM unregistered_users
+        ORDER BY created_at DESC
+      `);
+      rows = res.rows || [];
+    } catch (err) {
+      console.error('[UnregisteredUser] getAllProspects error:', err.message);
+      rows = [];
+    }
+  }
+
+  // Cross-check dengan akun member terdaftar berdasarkan nomor WA yang sama
+  try {
+    const customerService = require('./customerService');
+    const customers = customerService.getAllCustomers() || [];
+    const memberByPhone = new Map();
+    customers.forEach((c) => {
+      const cp = normalizePhone(c.whatsapp || c.phone || '');
+      if (cp) memberByPhone.set(cp, c);
+    });
+
+    rows = rows.map((p) => {
+      const pp = normalizePhone(p.phone || '');
+      const matchedMember = pp ? memberByPhone.get(pp) : null;
+      if (matchedMember) {
+        if (!p.claimed) {
+          // Sinkronkan ke DB secara background agar status permanen terupdate
+          syncProspectWithMember({
+            phone: pp,
+            name: matchedMember.name,
+            email: matchedMember.email,
+            customerId: matchedMember.id,
+            referredByMitra: matchedMember.referredByMitra
+          }).catch(() => {});
+        }
+        return {
+          ...p,
+          name: matchedMember.name || p.name,
+          email: matchedMember.email || p.email,
+          referredByMitra: matchedMember.referredByMitra || p.referredByMitra,
+          claimed: true,
+          claimedAt: p.claimedAt || matchedMember.registeredAt || new Date().toISOString(),
+          memberId: matchedMember.id
+        };
+      }
+      return p;
+    });
+  } catch (_) {}
+
+  return rows;
 }
 
 async function findUnregisteredByPhone(phone) {
@@ -255,5 +417,6 @@ module.exports = {
   findUnregisteredByPhone,
   findUnregisteredById,
   markAsClaimed,
+  syncProspectWithMember,
   deleteProspect
 };

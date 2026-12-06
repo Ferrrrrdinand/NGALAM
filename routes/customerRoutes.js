@@ -1441,6 +1441,17 @@ router.post('/complete-profile', async (req, res) => {
       district: (req.body.district || cust.district || 'Malang').trim()
     });
 
+    // Sinkronkan juga dengan data calon pelanggan jika nomor WA sama
+    try {
+      await unregisteredUserService.syncProspectWithMember({
+        phone: digits,
+        name: updated.name,
+        email: updated.email,
+        customerId: updated.id,
+        referredByMitra: updated.referredByMitra
+      });
+    } catch (_) {}
+
     try {
       db.logActivity('PROFILE_COMPLETED', 'customers', updated.id || updated.whatsapp, {
         id: updated.id,
