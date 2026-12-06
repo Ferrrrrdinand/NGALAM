@@ -572,6 +572,8 @@ tr:hover td {
   top: calc(100% + 14px);
   right: 0;
   width: min(340px, calc(100vw - 32px));
+  max-height: calc(100vh - 96px);
+  overflow-y: auto;
   background: #ffffff;
   border: 1px solid #e2e8f0;
   border-radius: 20px;
@@ -9436,7 +9438,7 @@ textarea.form-control {
 }
 
 /* 2. Navigation Dropdown - Full-Screen App Drawer on Mobile / Handphone Screens */
-@media (max-width: 768px), (max-height: 720px) {
+@media (max-width: 768px) {
   .nav-dropdown-menu {
     position: fixed !important;
     top: 0 !important;
